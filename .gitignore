@@ -12,6 +12,7 @@ dist
 config.json
 .env*
 .aio
+scripts/test.json
 
 # Adobe I/O console config
 console.json

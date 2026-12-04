@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "demoOnly": true,
+  "source": "synthetic-demo",
+  "enrollments": [
+    {
+      "learnerId": "DEMO_USER_001",
+      "loId": "course:17048545",
+      "state": "STARTED",
+      "progressPercent": 40
+    },
+    {
+      "learnerId": "DEMO_USER_001",
+      "loId": "course:17048547",
+      "state": "COMPLETED",
+      "progressPercent": 100
+    },
+    {
+      "learnerId": "DEMO_USER_001",
+      "loId": "learningProgram:170593",
+      "state": "ENROLLED",
+      "progressPercent": 0
+    },
+    {
+      "learnerId": "DEMO_USER_003",
+      "loId": "course:16059668",
+      "state": "COMPLETED",
+      "progressPercent": 100
+    }
+  ]
+}

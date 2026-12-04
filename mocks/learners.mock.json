@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "demoOnly": true,
+  "source": "synthetic-demo",
+  "learners": [
+    {
+      "id": "DEMO_USER_001",
+      "personaId": "developer",
+      "jobRole": "Developer",
+      "interests": ["AEM", "content fragments", "AEP", "experience platform"],
+      "skills": ["AEM"]
+    },
+    {
+      "id": "DEMO_USER_002",
+      "personaId": "business",
+      "jobRole": "Business",
+      "interests": ["Marketo", "journeys", "campaigns"],
+      "skills": ["Marketo"]
+    },
+    {
+      "id": "DEMO_USER_003",
+      "personaId": "manager",
+      "jobRole": "Manager",
+      "interests": ["Workfront", "proof"],
+      "skills": ["Workfront"]
+    },
+    {
+      "id": "DEMO_USER_004",
+      "personaId": "data-scientist",
+      "jobRole": "Data Scientist",
+      "interests": ["Python", "SQL", "Machine Learning"]
+    },
+    {
+      "id": "DEMO_USER_005",
+      "personaId": "ux-designer",
+      "jobRole": "UX Designer",
+      "interests": ["UX", "Figma", "Accessibility"]
+    },
+    {
+      "id": "DEMO_USER_006",
+      "personaId": "marketing-specialist",
+      "jobRole": "Marketing Specialist",
+      "interests": ["Marketing", "Adobe Experience Cloud"]
+    },
+    {
+      "id": "DEMO_USER_007",
+      "personaId": "project-manager",
+      "jobRole": "Project Manager",
+      "interests": ["Agile", "Scrum", "Project Delivery"]
+    },
+    {
+      "id": "DEMO_USER_008",
+      "personaId": "hr-professional",
+      "jobRole": "HR Professional",
+      "interests": ["Talent Development", "People Analytics"]
+    },
+    {
+      "id": "DEMO_USER_009",
+      "personaId": "cloud-engineer",
+      "jobRole": "Cloud Engineer",
+      "interests": ["AWS", "Azure", "DevOps"]
+    },
+    {
+      "id": "DEMO_USER_010",
+      "personaId": "new-joiner",
+      "jobRole": "New Joiner",
+      "interests": ["Onboarding", "Foundational Learning"]
+    }
+  ]
+}

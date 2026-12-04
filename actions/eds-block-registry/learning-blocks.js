@@ -1,0 +1,69 @@
+/*
+Copyright 2026 Adobe. All rights reserved.
+This file is licensed to you under the Apache License, Version 2.0.
+*/
+
+const { LEARNING_BLOCKS, HEADINGS } = require('../shared/learning-blocks')
+
+const REQUIREMENTS = {
+  'learning-spotlight': 'An explicit approved feature selection and exact course/program catalog reference; no implicit selection source.',
+  'learning-stats': 'Existing summary and Phase 15 statistics; unavailable active-program/time/assessment values stay null.',
+  'continue-learning': 'Selected learner course enrollments in STARTED state with exact progress strictly between 0 and 100.',
+  'recommended-learning': 'Explicit approved recommendation references/reasons; catalog presence is not a recommendation.',
+  'learning-path': 'Explicit program enrollment, ordered catalog membership and validated Phase 15 member/program progress.',
+  'skills-development': 'Selected skill/evidence records and existing latest assessment-backed practice; no inferred proficiency.',
+  'explore-categories': 'The seven approved category assignments and actual course counts; original unclassified records stay unclassified.',
+  achievements: 'Explicit selected synthetic awards, completed learning evidence and optional linked internal completion record.'
+}
+
+const DESCRIPTIONS = {
+  'learning-spotlight': 'A single explicitly selected learning item; never infer which course is featured.',
+  'learning-stats': 'Selected learner enrollment/completion metrics and recorded statistics; unknown metrics remain null.',
+  'continue-learning': 'Current STARTED course enrollments and exact progress, excluding completed and not-started learning.',
+  'recommended-learning': 'Explicit approved recommendations only; never select courses or invent recommendations.',
+  'learning-path': 'A valid enrolled program, its explicit ordered course sequence and existing progress.',
+  'skills-development': 'Distinct declarations, interests, learning targets and supported practice assessment evidence.',
+  'explore-categories': 'The approved seven-category taxonomy with actual catalog course counts.',
+  achievements: 'Explicit synthetic awards supported by completion evidence, not inferred qualifications.'
+}
+
+const LEARNING_DESCRIPTORS = LEARNING_BLOCKS.map(name => ({
+  name,
+  category: 'personalized',
+  description: `${HEADINGS[name]}: ${DESCRIPTIONS[name]}`,
+  plannerEligible: true,
+  eligibilityReason: 'Phase 18 approves static planning; each request must independently establish valid data and source availability.',
+  repeatable: true,
+  renderingMode: 'existing-decorator',
+  dataRequirements: [REQUIREMENTS[name], 'Approved media and internal actions are optional supplied inputs, never invented.'],
+  domContract: {
+    rows: 'One introductory H2 row/cell, followed by ordered direct DIV item rows.',
+    cells: name === 'learning-stats' ? 'Four cells: metric identity, label, nullable numeric value, supporting text.'
+      : `Four cells: H3/description content, exact named P/STRONG facts, ${name === 'learning-path' ? 'prerequisite rich text' : name === 'skills-development' ? 'related-learning rich text' : 'optional approved image'}, supplied actions.`,
+    behavior: 'The existing local decorator enhances supplied values exactly once; backend data remains source-bound.',
+    variations: [],
+    emptyBehavior: 'Known empty data is omitted with its original index and reason; no filler item is rendered.',
+    blockedBehavior: 'Unavailable selection/evidence/relationships produce an explicit blocked omission, not fabricated content.'
+  },
+  authoringContractStatus: 'modeled',
+  renderingReadiness: {
+    frontend: 'decorator-available',
+    runtimeDataContract: 'implemented',
+    dataHandler: 'implemented',
+    htmlRenderer: 'implemented',
+    implementationPaths: {
+      dataHandler: 'actions/eds-block-orchestrator/learning-handlers.js',
+      jsonPopulator: 'actions/eds-block-populator/learning-populators.js',
+      htmlRenderer: 'actions/eds-html-renderer/learning-renderers.js'
+    },
+    missing: []
+  },
+  sourcePaths: {
+    directory: `../exl-academy/blocks/${name}`,
+    javascript: `../exl-academy/blocks/${name}/${name}.js`,
+    css: `../exl-academy/blocks/${name}/${name}.css`,
+    authoringDefinition: `../exl-academy/blocks/${name}/_${name}.json`
+  }
+}))
+
+module.exports = { LEARNING_DESCRIPTORS }

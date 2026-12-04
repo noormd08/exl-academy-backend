@@ -17,6 +17,11 @@
   "scripts": {
     "start:alm": "node -r dotenv/config scripts/local-demo-server.js",
     "start:mock-for-you": "node -r dotenv/config scripts/mock-for-you.js",
+    "import:for-you-catalog": "node scripts/import-for-you-catalog.js",
+    "generate:mock-catalog": "node scripts/generate-mock-catalog.js",
+    "check:mock-catalog": "node scripts/generate-mock-catalog.js --check",
+    "generate:mock-activity": "node scripts/generate-learner-activity.js",
+    "check:mock-activity": "node scripts/generate-learner-activity.js --check",
     "test": "jest --passWithNoTests ./test",
     "e2e": "jest --collectCoverage=false --testRegex ./e2e",
     "lint": "eslint --ignore-pattern web-src --no-error-on-unmatched-pattern test src actions",

@@ -35,6 +35,70 @@ ALM access token. It computes deterministic layout decisions and returns JSON, n
    produce a usable result with the LLM switched off. AI never touches eligibility or (later) layout.
 7. **Keep actions single-purpose.** Each action does its one job; don't collapse layers together.
 
+### Standalone mock block planner exception (Phase 6)
+
+`actions/eds-block-planner/service.js` is a separate, explicitly synthetic planner
+module, not a Runtime action or part of the existing ALM chain. It may use Gemini
+only to choose eligible registry block names/order. It never selects learning objects,
+changes learner facts, generates HTML, populates blocks or opens endpoints.
+It uses the same Gemini configuration/transport as the existing generic-copy demo;
+that behavior and all existing ALM/public contracts remain unchanged.
+No automatic fallback layout is introduced. See the backend README for input limits,
+strict output validation and the approved six-instance cap.
+
+### Standalone mock HTML renderer exception (Phase 9)
+
+`actions/eds-html-renderer/service.js` converts already-validated Phase 8 JSON into raw
+EDS section HTML. It is not a Runtime action, endpoint or part of the live ALM chain.
+It escapes fixed-template text and records empty/blocked omissions without a fallback.
+Existing decision/data-only actions and public access restrictions remain unchanged.
+No frontend integration, shell generation, image lookup or live provider is added.
+
+### Local synthetic page composition (Phase 10)
+
+`actions/mock-learner-page` chains the existing mock context adapter, block planner,
+semantic handlers, JSON population and raw renderer directly. Its separate learner
+page route lives only on the existing loopback mock server. Real planning uses the
+existing Gemini configuration; tests mock it. There are no internal HTTP calls,
+fallback layouts, live ALM providers, public Runtime routes or changes to existing
+context/custom-demo contracts. The frontend integration is a separate local opt-in;
+the normal public My Hub and ALM access-control boundary remain closed.
+
+### Synthetic activity evidence exception (Phase 15)
+
+The independent `actions/mock-learner-context` service may accept the versioned
+synthetic activity supplement and add selected `learning` evidence: fictional goals,
+assessment-backed practice labels, history, recorded sessions, course-derived program
+progress and explicit demo awards. This does not add goals or those toy records to
+the real ALM `actions/learner-context` output. Baseline profiles/activity and Phase 14
+catalog records remain immutable. The existing loopback adapter owns all dataset I/O;
+the original context fields and Gemini whitelist remain, with no new EDS UI or Runtime
+endpoint. Missing evidence is not converted into fake time, proficiency or awards.
+See the README for the fixed-clock rules and synthetic assessment rubric.
+
+### Synthetic render-only learning blocks (Phase 17)
+
+The same isolated mock layers may prepare, populate and render the eight Phase 16
+four-cell contracts. Backend rendering readiness and Gemini selection are separate:
+the new blocks remain planner-ineligible and the six-instance cap is unchanged.
+Controlled internal plans/selections use existing composition dependency injection,
+never a request-supplied block-selection API. Handlers reuse selected context and do
+not load datasets or fetch APIs independently. Missing feature/recommendation sources,
+active-program metrics, navigation/media and certificate downloads are not invented.
+The real ALM actions and closed public Runtime boundary above remain unchanged.
+
+### Dynamic synthetic planner availability (Phase 18)
+
+The Phase 17 ineligibility statement above records that phase's history. The approved
+Phase 18 planner now intersects eleven statically approved names with per-learner
+semantic readiness before contacting Gemini. Existing handlers/validators own this
+availability decision and all rendered content. Spotlight and Recommendations remain
+blocked; ambiguous program enrollment needs explicit trusted disambiguation.
+Only bounded profile/count/goal-theme/evidence/date signals and ready names are sent,
+never full catalog/activity/award records or IDs. Names/order-only output, the six-instance
+cap, repetition rules, frontend contracts, opt-in gating and real ALM boundary remain.
+See [the current personalization guide](docs/exl-academy-gemini-personalization.md).
+
 ---
 
 ## Architecture — current implementation

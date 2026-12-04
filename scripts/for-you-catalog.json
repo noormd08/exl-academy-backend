@@ -1,0 +1,174 @@
+{
+  "courses": [
+    {
+      "id": "course:17091146",
+      "title": "VILT 1 - Managing Proof in Adobe",
+      "description": "This Spotlight provides an overview of using Customer Journey Analytics",
+      "typeLabel": "Course"
+    },
+    {
+      "id": "course:17091147",
+      "title": "VILT 2 - Managing Proof in Adobe",
+      "description": "This Spotlight provides an overview of using Customer Journey Analytics",
+      "typeLabel": "Course"
+    },
+    {
+      "id": "course:17091148",
+      "title": "VILT 3 - Managing Proof in Adobe",
+      "description": "This Spotlight provides an overview of using Customer Journey Analytics",
+      "typeLabel": "Course"
+    },
+    {
+      "id": "course:17091149",
+      "title": "VILT 4 - Managing Proof in Adobe",
+      "description": "This Spotlight provides an overview of using Customer Journey Analytics",
+      "typeLabel": "Course"
+    },
+    {
+      "id": "course:17091150",
+      "title": "VILT 5 - Managing Proof in Adobe",
+      "description": "This Spotlight provides an overview of using Customer Journey Analytics",
+      "typeLabel": "Course"
+    },
+    {
+      "id": "course:14812888",
+      "title": "Learn Photoshop : Fundamentals for Getting Started",
+      "description": "",
+      "typeLabel": "Course"
+    },
+    {
+      "id": "course:15935387",
+      "title": "Config and Manage AEP Cohort Week 1 Session 1",
+      "description": "Config and Manage AEP Cohort Week 1 Session 1",
+      "typeLabel": "Course"
+    },
+    {
+      "id": "course:17091151",
+      "title": "OD 1 - Managing Proof in Adobe",
+      "description": "This Spotlight provides an overview of using Customer Journey Analytics",
+      "typeLabel": "Course"
+    },
+    {
+      "id": "course:17091152",
+      "title": "OD 2 - Managing Proof in Adobe",
+      "description": "This Spotlight provides an overview of using Customer Journey Analytics",
+      "typeLabel": "Course"
+    },
+    {
+      "id": "course:16948586",
+      "title": "VILT For Upcoming Cohort Part 1",
+      "description": "Validate that the correct time label is displayed for summer time and vice versa.",
+      "typeLabel": "Course"
+    },
+    {
+      "id": "course:16948588",
+      "title": "VILT For Upcoming Cohort Part 3",
+      "description": "Validate that the correct time label is displayed for summer time and vice versa.",
+      "typeLabel": "Course"
+    },
+    {
+      "id": "course:15911049",
+      "title": "Adobe Illustrator",
+      "description": "VILT Session for Adobe Illustrator",
+      "typeLabel": "Course"
+    },
+    {
+      "id": "course:16059646",
+      "title": "Week 1 Session 1:  Config and Manage AEP",
+      "description": "Config and Manage AEP Cohort",
+      "typeLabel": "Course"
+    },
+    {
+      "id": "course:16059666",
+      "title": "Workfront Journey Optimizer B2B Edition -  09OD",
+      "description": "",
+      "typeLabel": "Course"
+    },
+    {
+      "id": "course:16059668",
+      "title": "Adobe Workfront Part 2 - 09OD",
+      "description": "Adobe Workfront Part 2 - OD",
+      "typeLabel": "Course"
+    },
+    {
+      "id": "course:17048545",
+      "title": "VILT A1 - Build Content Fragments",
+      "description": "This course will enable Content Authors to create content fragment models, make folders for content fragments",
+      "typeLabel": "Course"
+    },
+    {
+      "id": "course:17048547",
+      "title": "VILT A2 - Build Content Fragments",
+      "description": "This course will enable Content Authors to create content fragment models, make folders for content fragments",
+      "typeLabel": "Course"
+    },
+    {
+      "id": "course:17057068",
+      "title": "VILt 1 - Journeys and Campaigns",
+      "description": "Join a six-week cohort experience focused on building practical skills in Adobe Journey Optimizer.",
+      "typeLabel": "Course"
+    },
+    {
+      "id": "course:16110750",
+      "title": "VILT FOR Default Instance Part 1",
+      "description": "Efficient content planning, creation, management, delivery, and performance reporting are crucial for staying ahead",
+      "typeLabel": "Course"
+    }
+  ],
+  "learningPrograms": [
+    {
+      "id": "learningProgram:170833",
+      "title": "LP courses Sequence",
+      "description": "LP courses Sequence....",
+      "typeLabel": "Learning program"
+    },
+    {
+      "id": "learningProgram:164926",
+      "title": "Configure and Manage Adobe Experience Platform Cohort",
+      "description": "• Verify the existing data structure and dataflow in Experience Platform • Manage sandboxes and permissions • Apply LID methodology to design the XDM schemas • Create XDM schemas • Manage data governance • Ingest data into Experience Platform and monitor the dataflow • Maintain data hygiene • Create a data stream in the Adobe Data Collection and connect to the newly created schema and dataset • Explain Real-Time Customer Profile data • Create audiences • Configure destinations and activate the audiences for destinations • Query data from the Experience Platform Data Lake",
+      "typeLabel": "Learning program"
+    },
+    {
+      "id": "learningProgram:170832",
+      "title": "LP1 mix- Managing Proof in Adobe",
+      "description": "This Spotlight provides an overview of using Customer Journey Analytics",
+      "typeLabel": "Learning program"
+    },
+    {
+      "id": "learningProgram:170043",
+      "title": "Cohort For Upcoming VILT Part 1",
+      "description": "Validate that the correct time label is displayed for summer time and vice versa.",
+      "typeLabel": "Learning program"
+    },
+    {
+      "id": "learningProgram:170508",
+      "title": "Learning Path2 : Marketo Core Concepts Cohort - Admin Enroll User",
+      "description": "Adobe Marketo Engage Core Concepts I is a 2-day instructor-led or 16-hour on-demand course where you'll learn how to use the core features of Marketo Engage to attract and engage your audience. Learn how to automate your marketing efforts through batch and trigger email deployments, nurture initiatives and other marketing programs that deliver personalized messages based on your audience's attributes and behavior. You'll also gain experience in creating reports to analyze your marketing efforts.",
+      "typeLabel": "Learning program"
+    },
+    {
+      "id": "learningProgram:170593",
+      "title": "LP Build Content Fragments",
+      "description": "This course will enable Content Authors to create content fragment models, make folders for content fragments",
+      "typeLabel": "Learning program"
+    },
+    {
+      "id": "learningProgram:170643",
+      "title": "LP A - Journeys Test",
+      "description": "Join a six-week cohort experience focused on building practical skills in Adobe Journey Optimizer.",
+      "typeLabel": "Learning program"
+    },
+    {
+      "id": "learningProgram:165741",
+      "title": "COHORT - VILT Part 1",
+      "description": "This is an overview course that can be taken by anyone interested in Content Supply Chain and the Adobe GenStudio solution.",
+      "typeLabel": "Learning program"
+    },
+    {
+      "id": "learningProgram:177258",
+      "title": "Cohort Online Store - Don't make changes",
+      "description": "This foundational course (previously known as Managing Your Magento Store) covers the key concepts of managing a store",
+      "typeLabel": "Learning program"
+    }
+  ]
+}
