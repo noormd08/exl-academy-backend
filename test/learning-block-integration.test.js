@@ -14,6 +14,8 @@ const { validatePopulatedBlocks } = require('../actions/eds-block-populator/vali
 const { renderEdsSections } = require('../actions/eds-html-renderer/service')
 const { getBlockRenderers } = require('../actions/eds-html-renderer/renderers')
 const { LEARNING_BLOCKS, FACT_LABELS } = require('../actions/shared/learning-blocks')
+const { resolveMyHubAvailability } = require('../actions/eds-block-planner/availability')
+const { PERSONALIZED_HERO } = require('../actions/shared/learning-blocks')
 const { assessmentLevel } = require('../actions/mock-learner-activity/validation')
 
 const IDS = Array.from({ length: 10 }, (_, index) => `DEMO_USER_${String(index + 1).padStart(3, '0')}`)
@@ -115,9 +117,11 @@ describe('all new blocks through real synthetic context and composition', () => 
   })
 
   it.each(['DEMO_USER_001', 'DEMO_USER_004', 'DEMO_USER_006', 'DEMO_USER_010'])(
-    'uses the existing page composer for both controlled plans for %s with no Gemini call', async id => {
+    'uses the existing page composer for availability-valid controlled subsets for %s with no Gemini call', async id => {
       const fetch = jest.spyOn(global, 'fetch').mockImplementation(() => { throw new Error('No provider or internal HTTP') })
-      for (const blocks of PLANS) {
+      const { availableBlocks } = resolveMyHubAvailability({ learnerContext: contexts.get(id) })
+      for (const group of PLANS) {
+        const blocks = group.filter(name => availableBlocks.includes(name)).slice(0, 5)
         const output = await buildMockLearnerPage({
           learnerId: id,
           dependencies: {
@@ -125,8 +129,9 @@ describe('all new blocks through real synthetic context and composition', () => 
             buildData: input => buildEdsBlockData({ ...input, blockSources: sourcesFor(id) })
           }
         })
-        expect(Object.keys(output)).toEqual(['schemaVersion', 'demoOnly', 'source', 'sections', 'omittedSections'])
-        expect(output.sections.every(section => blocks[section.planIndex] === section.block)).toBe(true)
+        expect(Object.keys(output)).toEqual(['schemaVersion', 'demoOnly', 'source', 'sections', 'omittedSections', 'optionalPlan'])
+        expect(output.sections[0]).toMatchObject({ planIndex: 0, block: PERSONALIZED_HERO })
+        expect(output.sections.slice(1).every(section => blocks[section.planIndex - 1] === section.block)).toBe(true)
       }
       expect(fetch).not.toHaveBeenCalled()
     })

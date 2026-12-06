@@ -7,7 +7,10 @@ const assert = require('node:assert/strict')
 const { validateRenderingPlan } = require('../eds-block-registry/rendering-plan')
 const { isRecord, SUMMARY_FIELDS } = require('../eds-block-orchestrator/validation')
 const { SUMMARY_GROUPS, SUMMARY_LABELS, CARD_LABELS } = require('./populators')
-const { LEARNING_BLOCKS, EMPTY_REASONS, LearningBlockError, validateLearningData } = require('../shared/learning-blocks')
+const {
+  LEARNING_BLOCKS, EMPTY_REASONS, PERSONALIZED_HERO, LearningBlockError,
+  validateLearningData, validatePersonalizedHeroData
+} = require('../shared/learning-blocks')
 const { readLearningJson } = require('./learning-validation')
 
 class EdsBlockJsonError extends Error {
@@ -135,6 +138,7 @@ function validateBlockData (blockData) {
   for (const section of blockData.sections) {
     requireJson(['ready', 'empty', 'blocked'].includes(section.status), 'Invalid semantic section status.')
     fields(section, ['block', 'status', 'data'], section.status === 'ready' ? [] : ['reason'], 'Semantic section')
+    requireJson(section.block !== PERSONALIZED_HERO || section.status === 'ready', 'The mandatory Hero must remain renderable, including with zero cards.')
     if (section.status === 'blocked') {
       reason(section.reason)
       requireJson(section.data === null, 'Blocked semantic data must be null.')
@@ -148,7 +152,8 @@ function validateBlockData (blockData) {
       requireJson(section.block === 'cards' && section.reason === 'no_learner_activity', 'Only Cards has a valid empty semantic result.')
       fields(section.data, ['items'], [], 'Empty Cards data')
       array(section.data.items, 'Empty Cards items', 0)
-    } else if (LEARNING_BLOCKS.includes(section.block)) learningCheck(() => validateLearningData(section.block, section.data))
+    } else if (section.block === PERSONALIZED_HERO) learningCheck(() => validatePersonalizedHeroData(section.data))
+    else if (LEARNING_BLOCKS.includes(section.block)) learningCheck(() => validateLearningData(section.block, section.data))
     else if (section.block === 'cards') validateCardsData(section.data)
     else if (section.block === 'columns') validateColumnsData(section.data)
     else if (section.block === 'hero') validateHeroData(section.data)
@@ -249,7 +254,7 @@ function validatePopulatedEdsJson (output, blockData) {
       equal(section.reason, source.reason, 'Empty/blocked reasons must be preserved.')
     }
     if (blocked) continue
-    if (LEARNING_BLOCKS.includes(source.block)) {
+    if (LEARNING_BLOCKS.includes(source.block) || source.block === PERSONALIZED_HERO) {
       if (source.status === 'empty') {
         fields(section.blockJson, ['rows'])
         array(section.blockJson.rows, 'Empty learning rows', 0)
@@ -280,6 +285,7 @@ function validatePopulatedBlocks (output) {
     const blocked = section.status === 'blocked'
     fields(section, ['block', 'status', ...(blocked ? ['reason'] : ['blockJson'])],
       section.status === 'empty' ? ['reason'] : [], 'Populated section')
+    requireJson(section.block !== PERSONALIZED_HERO || section.status === 'ready', 'The mandatory Hero cannot be omitted.')
     if (section.status !== 'ready') reason(section.reason)
     if (blocked) continue
     if (section.status === 'empty') {
@@ -295,7 +301,7 @@ function validatePopulatedBlocks (output) {
       continue
     }
     const json = section.blockJson
-    if (LEARNING_BLOCKS.includes(section.block)) {
+    if (LEARNING_BLOCKS.includes(section.block) || section.block === PERSONALIZED_HERO) {
       learningCheck(() => readLearningJson(section.block, json))
     } else if (section.block === 'cards') {
       fields(json, ['rows'], [], 'Cards blockJson')

@@ -9,6 +9,13 @@ record of backend content/rendering contracts. The unchanged
 [Phase 16 DOM specification](../../exl-academy/docs/exl-academy-new-block-frontend-contracts.md)
 remains authoritative for the frontend.
 
+**Phase25 current-route update:** see the
+[backend-owned Hero/one-plus-five contract](exl-academy-personalized-hero-contract.md).
+Synthetic My Hub excludes both Hero names from optional planning and uses
+`planMyHubBlocks` with at most five names, then a mandatory-first version2 page.
+The minimal signals/source gates below remain unchanged. The exported general
+`planEdsBlocks` retains the historical six-name/legacy-Hero behavior.
+
 ## 1. Previous and current architecture
 
 Previously the planner sent three registry descriptors plus bounded synthetic

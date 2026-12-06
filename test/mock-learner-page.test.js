@@ -5,7 +5,8 @@ const { createServer } = require('../scripts/mock-for-you')
 const { getMockLearnerContext } = require('../actions/mock-learner-context/api')
 const { buildMockLearnerPage } = require('../actions/mock-learner-page/service')
 const { getMockLearnerPage } = require('../actions/mock-learner-page/api')
-const { planEdsBlocks } = require('../actions/eds-block-planner/service')
+const { planMyHubBlocks } = require('../actions/eds-block-planner/service')
+const { PERSONALIZED_HERO } = require('../actions/shared/learning-blocks')
 const { buildEdsBlockData } = require('../actions/eds-block-orchestrator/service')
 const { populateEdsBlockJson } = require('../actions/eds-block-populator/service')
 const { renderEdsSections } = require('../actions/eds-html-renderer/service')
@@ -33,7 +34,7 @@ beforeEach(() => {
     'mocks/learner-activity.v2.mock.json': learnerActivitySupplement
   })
   calls = []
-  client = { generateContent: jest.fn().mockResolvedValue('{"schemaVersion":1,"blocks":["cards","columns","hero","cards"]}') }
+  client = { generateContent: jest.fn().mockResolvedValue('{"schemaVersion":1,"blocks":["cards","columns","cards"]}') }
   dependencies = {
     loadContext: id => {
       calls.push('context')
@@ -45,7 +46,7 @@ beforeEach(() => {
         }
       })
     },
-    plan: input => { calls.push('plan'); return planEdsBlocks(input, { createClient: () => client }) },
+    plan: input => { calls.push('plan'); return planMyHubBlocks(input, { createClient: () => client }) },
     buildData: input => { calls.push('data'); return buildEdsBlockData(input) },
     populate: input => { calls.push('populate'); return populateEdsBlockJson(input) },
     render: input => { calls.push('render'); return renderEdsSections(input) }
@@ -60,8 +61,8 @@ describe('mock learner-page composition', () => {
   it.each(learners.learners.map(learner => learner.id))('runs all existing stages in order for %s with mocked Gemini only', async learnerId => {
     const output = await buildMockLearnerPage({ learnerId, dependencies })
     expect(calls).toEqual(['context', 'plan', 'data', 'populate', 'render'])
-    expect(output).toMatchObject({ schemaVersion: 1, demoOnly: true, source: 'synthetic-demo' })
-    expect(Object.keys(output)).toEqual(['schemaVersion', 'demoOnly', 'source', 'sections', 'omittedSections'])
+    expect(output).toMatchObject({ schemaVersion: 2, demoOnly: true, source: 'synthetic-demo' })
+    expect(Object.keys(output)).toEqual(['schemaVersion', 'demoOnly', 'source', 'sections', 'omittedSections', 'optionalPlan'])
     expect(output.sections.map(section => section.planIndex)).toEqual([0, 1, 2, 3])
     expect(output.omittedSections).toEqual([])
     const learner = learners.learners.find(learner => learner.id === learnerId)
@@ -80,7 +81,9 @@ describe('mock learner-page composition', () => {
     expect(Object.keys(output)).not.toContain('catalog')
     expect(output).not.toHaveProperty('learning')
     expect(Buffer.byteLength(JSON.stringify(output))).toBeLessThan(64 * 1024)
-    expect(output.sections.find(section => section.block === 'hero').html).toContain(`<h2>${learner.jobRole}</h2>`)
+    expect(output.sections[0]).toMatchObject({ planIndex: 0, block: PERSONALIZED_HERO })
+    expect(output.sections[0].html).toContain(`<h1>Welcome, ${learner.jobRole}</h1>`)
+    expect(output.optionalPlan).toEqual({ schemaVersion: 1, blocks: ['cards', 'columns', 'cards'] })
     for (const section of output.omittedSections) {
       expect(section).toMatchObject({ block: 'cards', status: 'empty', reason: 'no_learner_activity' })
     }
@@ -100,19 +103,27 @@ describe('mock learner-page composition', () => {
     expect(seen.buildData.learnerContext).toBe(seen.plan.learnerContext)
     expect(Object.keys(seen.populate)).toEqual(['blockData'])
     expect(Object.keys(seen.render)).toEqual(['populatedBlocks'])
-    expect(output).toEqual(renderEdsSections(seen.render))
+    expect(output).toEqual({
+      ...renderEdsSections(seen.render), schemaVersion: 2,
+      optionalPlan: { schemaVersion: 1, blocks: ['cards', 'columns', 'cards'] }
+    })
   })
 
-  it('preserves controlled all-omitted rendering without exposing empty Cards to Gemini', async () => {
+  it('preserves standalone all-omitted rendering but rejects unavailable optional Cards in the mandatory page', async () => {
     dependencies.loadContext = learnerId => ({
       statusCode: 200, body: buildMockLearnerContext({ learnerId, learners, learnerActivity, catalog })
     })
     dependencies.plan = () => ({ schemaVersion: 1, blocks: ['cards'] })
-    const output = await buildMockLearnerPage({ learnerId: 'DEMO_USER_002', dependencies })
+    const { body: learnerContext } = dependencies.loadContext('DEMO_USER_002')
+    const output = renderEdsSections({ populatedBlocks: populateEdsBlockJson({
+      blockData: buildEdsBlockData({ learnerContext, blockPlan: { schemaVersion: 1, blocks: ['cards'] } })
+    }) })
     expect(output.sections).toEqual([])
     expect(output.omittedSections).toEqual([
       { planIndex: 0, block: 'cards', status: 'empty', reason: 'no_learner_activity' }
     ])
+    await expect(buildMockLearnerPage({ learnerId: 'DEMO_USER_002', dependencies }))
+      .rejects.toThrow('not currently available')
   })
 
   it.each([
@@ -134,7 +145,7 @@ describe('mock learner-page composition', () => {
     calls.length = 0
     dependencies.plan = () => ({ schemaVersion: 1, blocks: ['unknown'] })
     await expect(buildMockLearnerPage({ learnerId: 'DEMO_USER_001', dependencies })).rejects.toThrow('registered name')
-    expect(calls).toEqual(['context', 'data'])
+    expect(calls).toEqual(['context'])
   })
 
   it('stops at an unknown learner and preserves the existing safe context error', async () => {
@@ -171,7 +182,7 @@ describe('independent local learner page route', () => {
     return response
   }
 
-  it.each(learners.learners.map(learner => learner.id))('returns the exact Phase 9 response for %s', async id => {
+  it.each(learners.learners.map(learner => learner.id))('returns the exact version-2 mandatory composition for %s', async id => {
     const response = await request(`/api/mock/learners/${id}/page`, { headers: { origin: 'http://localhost:3000' } })
     expect(response.statusCode).toBe(200)
     expect(response.body).toEqual(await buildMockLearnerPage({ learnerId: id, dependencies }))
@@ -185,7 +196,8 @@ describe('independent local learner page route', () => {
   it('uses the decoded path ID, not query/body identity, and rejects malformed encoding', async () => {
     const response = await request('/api/mock/learners/%44EMO_USER_002/page?learnerId=DEMO_USER_001')
     expect(response.body.omittedSections).toEqual([])
-    expect(response.body.sections.find(section => section.block === 'hero').html).toContain('<h2>Business</h2>')
+    expect(response.body.sections[0]).toMatchObject({ block: PERSONALIZED_HERO, planIndex: 0 })
+    expect(response.body.sections[0].html).toContain('<h1>Welcome, Business</h1>')
     const invalid = await request('/api/mock/learners/%E0%A4%A/page')
     expect(invalid.statusCode).toBe(400)
     expect(invalid.body).toEqual({ error: 'Invalid demo learner ID.' })
@@ -252,7 +264,7 @@ describe('independent local learner page route', () => {
     const previous = process.env.GEMINI_API_KEY
     try {
       delete process.env.GEMINI_API_KEY
-      dependencies.plan = input => planEdsBlocks(input)
+      dependencies.plan = input => planMyHubBlocks(input)
       const response = await request()
       expect(response.statusCode).toBe(503)
       expect(fetch).not.toHaveBeenCalled()
@@ -263,7 +275,7 @@ describe('independent local learner page route', () => {
   })
 
   it('reports planner client initialization failure safely', async () => {
-    dependencies.plan = input => planEdsBlocks(input, { createClient: () => { throw new Error('private initialization diagnostic') } })
+    dependencies.plan = input => planMyHubBlocks(input, { createClient: () => { throw new Error('private initialization diagnostic') } })
     const response = await request()
     expect(response.statusCode).toBe(503)
     expect(JSON.stringify(response.body)).not.toContain('private')

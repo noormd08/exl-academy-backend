@@ -5,6 +5,7 @@ This file is licensed to you under the Apache License, Version 2.0.
 
 const { isRecord, SUMMARY_FIELDS } = require('./validation')
 const learning = require('./learning-handlers')
+const { PERSONALIZED_HERO } = require('../shared/learning-blocks')
 
 const hasText = value => typeof value === 'string' && value.trim().length > 0
 const textList = value => Array.isArray(value) && [...value].every(hasText)
@@ -66,7 +67,10 @@ function buildHeroData ({ learnerContext } = {}) {
 }
 
 // This is handler coverage, not eligibility policy; the orchestrator checks the live Phase 5 registry.
-const HANDLERS = Object.freeze({ cards: buildCardsData, columns: buildColumnsData, hero: buildHeroData, ...learning.LEARNING_HANDLERS })
+const HANDLERS = Object.freeze({
+  cards: buildCardsData, columns: buildColumnsData, hero: buildHeroData,
+  ...learning.LEARNING_HANDLERS, [PERSONALIZED_HERO]: learning.buildPersonalizedHeroData
+})
 
 function getBlockDataHandlers () {
   return { ...HANDLERS }

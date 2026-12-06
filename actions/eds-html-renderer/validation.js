@@ -4,7 +4,7 @@ This file is licensed to you under the Apache License, Version 2.0.
 */
 
 const { validatePopulatedBlocks } = require('../eds-block-populator/validation')
-const { LEARNING_BLOCKS, internalUrl, LearningBlockError } = require('../shared/learning-blocks')
+const { LEARNING_BLOCKS, PERSONALIZED_HERO, internalUrl, LearningBlockError } = require('../shared/learning-blocks')
 
 class EdsHtmlRenderError extends Error {
   constructor (message, code = 'EDS_HTML_INVALID') {
@@ -52,19 +52,20 @@ function parseSection (html, blockName) {
   requireHtml(typeof html === 'string' && html.length > 0, 'Rendered section HTML must be a non-empty string.')
   const root = { tag: 'root', className: null, children: [] }
   const stack = [root]
-  const learning = LEARNING_BLOCKS.includes(blockName)
+  const learning = LEARNING_BLOCKS.includes(blockName) || blockName === PERSONALIZED_HERO
   let offset = 0
   while (offset < html.length) {
     if (html[offset] === '<') {
       const end = html.indexOf('>', offset)
       requireHtml(end !== -1, 'Rendered HTML contains an incomplete tag.')
       const token = html.slice(offset, end + 1)
-      const closing = token.match(learning ? /^<\/(div|h2|h3|p|strong|ul|li|picture|a)>$/ : /^<\/(div|h2|h3|p|strong)>$/)
+      requireHtml(blockName === PERSONALIZED_HERO || !/^<\/?h1>$/.test(token), 'H1 is permitted only in the dedicated personalized Hero.')
+      const closing = token.match(learning ? /^<\/(div|h1|h2|h3|p|strong|ul|li|picture|a)>$/ : /^<\/(div|h2|h3|p|strong)>$/)
       if (closing) {
         requireHtml(stack.length > 1 && stack[stack.length - 1].tag === closing[1], 'Rendered HTML has invalid closing-tag nesting.')
         stack.pop()
       } else {
-        const plain = token.match(learning ? /^<(div|h2|h3|p|strong|ul|li|picture)>$/ : /^<(div|h2|h3|p|strong)>$/)
+        const plain = token.match(learning ? /^<(div|h1|h2|h3|p|strong|ul|li|picture)>$/ : /^<(div|h2|h3|p|strong)>$/)
         const block = token === `<div class="${blockName}">`
         const link = learning && token.match(/^<a href="([^"]*)">$/)
         const image = learning && token.match(/^<img src="([^"]*)" alt="([^"]*)">$/)
@@ -181,7 +182,7 @@ function validateSectionHtml (html, source) {
   const section = parseSection(html, source.block)
   element(section, 'div', 1)
   const block = section.children[0]
-  if (LEARNING_BLOCKS.includes(source.block)) {
+  if (LEARNING_BLOCKS.includes(source.block) || source.block === PERSONALIZED_HERO) {
     element(block, 'div', source.blockJson.rows.length, source.block)
     source.blockJson.rows.forEach((row, rowIndex) => {
       element(block.children[rowIndex], 'div', row.cells.length)

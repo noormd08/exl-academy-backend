@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
-const { LEARNING_BLOCKS } = require('../actions/shared/learning-blocks')
+const { LEARNING_BLOCKS, PERSONALIZED_HERO } = require('../actions/shared/learning-blocks')
 const {
   getBlockRegistry, getBlockByName, getPlannerEligibleBlocks, validateBlockRegistry
 } = require('../actions/eds-block-registry/registry')
@@ -9,11 +9,11 @@ const {
 const names = [
   'cards', 'columns', 'footer', 'fragment', 'header', 'hero',
   'pl-cohort-readiness', 'pl-my-priorities', 'pl-recommended', 'pl-todays-plan',
-  ...LEARNING_BLOCKS
+  ...LEARNING_BLOCKS, PERSONALIZED_HERO
 ]
 const excluded = [
   'pl-todays-plan', 'pl-cohort-readiness', 'pl-my-priorities', 'pl-recommended',
-  'header', 'footer', 'fragment'
+  'header', 'footer', 'fragment', PERSONALIZED_HERO
 ]
 
 describe('EXL EDS block registry', () => {
@@ -212,12 +212,19 @@ describeSources('verified frontend source paths', () => {
     }
   })
 
-  it.each(names.filter(name => !['header', 'footer'].includes(name)))('checks the existing authoring status for %s', name => {
+  it.each(names.filter(name => !['header', 'footer', PERSONALIZED_HERO].includes(name)))('checks the existing authoring status for %s', name => {
     const block = getBlockByName(name)
     const authoring = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', block.sourcePaths.authoringDefinition), 'utf8'))
     expect(authoring.definitions.some(definition => definition.id === name)).toBe(true)
     expect(Array.isArray(authoring.models)).toBe(true)
     expect(authoring.models.length > 0).toBe(block.authoringContractStatus === 'modeled')
+  })
+
+  it('keeps the dedicated mandatory Hero backend-owned rather than exposing an author-selectable model', () => {
+    const block = getBlockByName(PERSONALIZED_HERO)
+    expect(block.authoringContractStatus).toBe('backend-owned')
+    expect(block.sourcePaths.authoringDefinition).toBeNull()
+    expect(fs.existsSync(path.join(frontendRoot, 'blocks', PERSONALIZED_HERO, `_${PERSONALIZED_HERO}.json`))).toBe(false)
   })
 
   it.each(['header', 'footer'])('verifies %s has no local authoring definition', name => {

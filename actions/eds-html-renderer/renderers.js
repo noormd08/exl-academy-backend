@@ -5,6 +5,7 @@ This file is licensed to you under the Apache License, Version 2.0.
 
 const { escapeHtmlText, displayFactValue } = require('./escape')
 const learning = require('./learning-renderers')
+const { PERSONALIZED_HERO } = require('../shared/learning-blocks')
 
 function renderContent (items, hero = false) {
   return items.map(item => {
@@ -38,7 +39,10 @@ function renderHeroBlock (blockJson) {
   return `<div class="hero"><div><div>${renderContent(blockJson.text, true)}</div></div></div>`
 }
 
-const RENDERERS = Object.freeze({ cards: renderCardsBlock, columns: renderColumnsBlock, hero: renderHeroBlock, ...learning.LEARNING_RENDERERS })
+const RENDERERS = Object.freeze({
+  cards: renderCardsBlock, columns: renderColumnsBlock, hero: renderHeroBlock,
+  ...learning.LEARNING_RENDERERS, [PERSONALIZED_HERO]: learning.renderPersonalizedHeroBlock
+})
 
 function getBlockRenderers () {
   return { ...RENDERERS }

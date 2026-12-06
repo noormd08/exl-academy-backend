@@ -15,7 +15,7 @@ function failure (statusCode, code, message) {
   return { statusCode, body: { error: message } }
 }
 
-/** Local-only HTTP adapter; no new context or HTML response format. */
+/** Local-only HTTP adapter for the explicitly versioned mandatory-Hero page. */
 async function getMockLearnerPage (learnerId, { dependencies, buildPage = buildMockLearnerPage } = {}) {
   try {
     return { statusCode: 200, body: await buildPage({ learnerId, dependencies }) }

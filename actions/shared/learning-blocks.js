@@ -14,6 +14,12 @@ const LEARNING_FIELDS = Object.freeze({
   achievements: ['title', 'description', 'type', 'loId', 'relatedLearning', 'state', 'awardedAt', 'certificateStatus', 'certificateId', 'provenance', 'image', 'action']
 })
 const LEARNING_BLOCKS = Object.freeze(Object.keys(LEARNING_FIELDS))
+const PERSONALIZED_HERO = 'personalized-hero-carousel'
+const HERO_ITEM_FIELDS = Object.freeze([
+  'id', 'kind', 'loId', 'title', 'description', 'category', 'durationMinutes',
+  'state', 'progressPercent', 'type', 'relatedLearning', 'awardedAt', 'provenance',
+  'image', 'action', 'secondaryAction'
+])
 const HEADINGS = Object.freeze({
   'learning-spotlight': 'Learning spotlight',
   'learning-stats': 'Learning stats',
@@ -25,6 +31,7 @@ const HEADINGS = Object.freeze({
   achievements: 'Achievements'
 })
 const FACT_LABELS = Object.freeze({
+  id: 'Slide ID', schemaVersion: 'Hero schema version', status: 'Hero status',
   kind: 'Kind', loId: 'Learning object ID', category: 'Category', difficulty: 'Difficulty',
   durationMinutes: 'Duration (minutes)', deliveryFormat: 'Learning format', state: 'State',
   progressPercent: 'Progress (%)', skills: 'Skills covered', reason: 'Recommendation context',
@@ -175,7 +182,7 @@ function thirdCell (block) {
 }
 
 function factFields (block) {
-  return LEARNING_FIELDS[block].filter(field => ![
+  return (block === PERSONALIZED_HERO ? HERO_ITEM_FIELDS : LEARNING_FIELDS[block]).filter(field => ![
     titleField(block), 'description', 'image', 'action', 'secondaryAction', 'prerequisites', 'related'
   ].includes(field))
 }
@@ -287,8 +294,58 @@ function validateLearningData (block, data, empty = false) {
   }
 }
 
+function validatePersonalizedHeroData (data) {
+  fields(data, ['schemaVersion', 'heading', 'status', 'items'], ['description'])
+  check(data.schemaVersion === 1, 'Hero schemaVersion must be 1.')
+  text(data.heading)
+  choices(data.status, ['ready', 'empty', 'unavailable'])
+  if (Object.hasOwn(data, 'description')) text(data.description)
+  array(data.items)
+  check(data.status === 'ready' ? data.items.length > 0
+    : data.items.length === 0 && Object.hasOwn(data, 'description'),
+  'Hero status must describe its actual cards or a supplied zero-card message.')
+  const ids = new Set()
+  for (const item of data.items) {
+    fields(item, ['id', 'kind', 'loId', 'title', 'state'],
+      HERO_ITEM_FIELDS.filter(field => !['id', 'kind', 'loId', 'title', 'state'].includes(field)))
+    choices(item.kind, ['course', 'learningProgram', 'achievement'])
+    text(item.id)
+    text(item.title)
+    check(!ids.has(item.id), 'Duplicate Hero source identity.')
+    ids.add(item.id)
+    if (Object.hasOwn(item, 'description')) text(item.description, true)
+    if (Object.hasOwn(item, 'category')) choices(item.category, CATEGORIES)
+    if (Object.hasOwn(item, 'durationMinutes')) numeric(item.durationMinutes, { min: 1, integer: true })
+    if (Object.hasOwn(item, 'image')) image(item.image)
+    for (const field of ['action', 'secondaryAction']) if (Object.hasOwn(item, field)) action(item[field])
+    check(!Object.hasOwn(item, 'secondaryAction') || Object.hasOwn(item, 'action'),
+      'Hero secondary actions require their primary position.')
+    if (item.kind === 'achievement') {
+      check(/^achievement:[A-Za-z0-9:_-]+$/.test(item.id), 'Hero awards require an explicit achievement ID.')
+      for (const field of ['type', 'relatedLearning', 'awardedAt', 'provenance']) {
+        check(Object.hasOwn(item, field), 'Hero award evidence is incomplete.')
+      }
+      check(!Object.hasOwn(item, 'progressPercent') && !Object.hasOwn(item, 'durationMinutes'),
+        'An award cannot invent enrollment progress or learning duration.')
+      validateLearningItem('achievements', Object.fromEntries(Object.entries(item)
+        .filter(([field]) => LEARNING_FIELDS.achievements.includes(field))))
+    } else {
+      reference(item.loId, item.kind)
+      check(item.id === item.loId, 'Hero enrollment identity must preserve its source learning-object ID.')
+      choices(item.state, item.kind === 'course' ? ['STARTED'] : ['ENROLLED', 'STARTED'])
+      numeric(item.progressPercent, { max: 100 })
+      check(item.state === 'ENROLLED' ? item.progressPercent === 0
+        : item.progressPercent > 0 && item.progressPercent < 100,
+      'Hero state and exact supplied progress disagree.')
+      check(!['type', 'relatedLearning', 'awardedAt', 'provenance'].some(field => Object.hasOwn(item, field)),
+        'Enrollment cards cannot manufacture achievement fields.')
+    }
+  }
+}
+
 module.exports = {
   LEARNING_FIELDS, LEARNING_BLOCKS, HEADINGS, FACT_LABELS, CATEGORIES, EVIDENCE, METRICS, EMPTY_REASONS,
+  PERSONALIZED_HERO, HERO_ITEM_FIELDS, validatePersonalizedHeroData,
   LearningBlockError, check, fields, array, text, numeric, date, reference, internalUrl, action, image,
   isRecord, titleField, thirdCell, factFields, validateLearningData
 }

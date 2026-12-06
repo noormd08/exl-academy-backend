@@ -4,6 +4,7 @@ This file is licensed to you under the Apache License, Version 2.0.
 */
 
 const { escapeHtmlText, displayFactValue } = require('./escape')
+const { PERSONALIZED_HERO } = require('../shared/learning-blocks')
 
 function renderLearningContent (items) {
   return items.map(item => {
@@ -40,6 +41,7 @@ function renderLearningPathBlock (json) { return renderLearningBlock('learning-p
 function renderSkillsDevelopmentBlock (json) { return renderLearningBlock('skills-development', json) }
 function renderExploreCategoriesBlock (json) { return renderLearningBlock('explore-categories', json) }
 function renderAchievementsBlock (json) { return renderLearningBlock('achievements', json) }
+function renderPersonalizedHeroBlock (json) { return renderLearningBlock(PERSONALIZED_HERO, json) }
 
 const LEARNING_RENDERERS = Object.freeze({
   'learning-spotlight': renderLearningSpotlightBlock,
@@ -55,5 +57,5 @@ const LEARNING_RENDERERS = Object.freeze({
 module.exports = {
   renderLearningSpotlightBlock, renderLearningStatsBlock, renderContinueLearningBlock,
   renderRecommendedLearningBlock, renderLearningPathBlock, renderSkillsDevelopmentBlock,
-  renderExploreCategoriesBlock, renderAchievementsBlock, LEARNING_RENDERERS
+  renderExploreCategoriesBlock, renderAchievementsBlock, renderPersonalizedHeroBlock, LEARNING_RENDERERS
 }

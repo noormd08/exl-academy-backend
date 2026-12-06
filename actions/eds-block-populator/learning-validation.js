@@ -4,7 +4,8 @@ This file is licensed to you under the Apache License, Version 2.0.
 */
 
 const {
-  LEARNING_FIELDS, FACT_LABELS, check, fields, array, text, titleField, thirdCell, factFields, validateLearningData
+  LEARNING_FIELDS, FACT_LABELS, PERSONALIZED_HERO, check, fields, array, text,
+  titleField, thirdCell, factFields, validateLearningData, validatePersonalizedHeroData
 } = require('../shared/learning-blocks')
 
 function rowCells (row, count) {
@@ -46,11 +47,27 @@ function readValue (contents, required) {
 
 /** Reconstructs logical fields for independent shape/source validation, without repopulating JSON. */
 function readLearningJson (block, json) {
+  const hero = block === PERSONALIZED_HERO
   fields(json, ['rows'])
   array(json.rows)
-  check(json.rows.length >= 2, 'Ready learning JSON requires intro and item rows.')
-  const header = readContent(rowCells(json.rows[0], 1)[0], 2)
+  check(json.rows.length >= (hero ? 1 : 2), 'Ready learning JSON requires its defined intro and item rows.')
+  const intro = rowCells(json.rows[0], hero ? 2 : 1)
+  const header = readContent(intro[0], hero ? 1 : 2)
   const data = { heading: header.title, items: [] }
+  if (hero) {
+    check(intro[1].length === 1, 'Hero intro requires schema and status facts.')
+    const facts = intro[1][0]
+    fields(facts, ['type', 'entries'])
+    check(facts.type === 'facts', 'Hero metadata requires named facts.')
+    array(facts.entries)
+    check(facts.entries.length === 2, 'Hero metadata requires exactly schema and status.')
+    for (const entry of facts.entries) {
+      fields(entry, ['label', 'value'])
+      const field = ['schemaVersion', 'status'].find(field => FACT_LABELS[field] === entry.label)
+      check(field && !Object.hasOwn(data, field), 'Invalid or duplicate Hero metadata.')
+      data[field] = entry.value
+    }
+  }
   if (Object.hasOwn(header, 'description')) data.description = header.description
   for (const row of json.rows.slice(1)) {
     const cells = rowCells(row, 4)
@@ -95,7 +112,7 @@ function readLearningJson (block, json) {
         })
       }
     }
-    check(cells[3].length <= (block === 'learning-spotlight' ? 2 : 1), 'Too many supplied actions.')
+    check(cells[3].length <= (hero || block === 'learning-spotlight' ? 2 : 1), 'Too many supplied actions.')
     cells[3].forEach((value, index) => {
       fields(value, ['type', 'href', 'text'])
       check(value.type === 'link', 'Actions must be typed supplied links.')
@@ -103,7 +120,8 @@ function readLearningJson (block, json) {
     })
     data.items.push(item)
   }
-  validateLearningData(block, data)
+  if (hero) validatePersonalizedHeroData(data)
+  else validateLearningData(block, data)
   return data
 }
 

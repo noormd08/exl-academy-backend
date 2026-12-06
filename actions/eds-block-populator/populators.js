@@ -4,6 +4,7 @@ This file is licensed to you under the Apache License, Version 2.0.
 */
 
 const learning = require('./learning-populators')
+const { PERSONALIZED_HERO } = require('../shared/learning-blocks')
 const SUMMARY_GROUPS = Object.freeze([
   Object.freeze({ field: 'courses', heading: 'Course activity' }),
   Object.freeze({ field: 'learningPrograms', heading: 'Learning-program activity' }),
@@ -74,7 +75,8 @@ const POPULATORS = Object.freeze({
   cards: populateCardsBlock,
   columns: populateColumnsBlock,
   hero: populateHeroBlock,
-  ...learning.LEARNING_POPULATORS
+  ...learning.LEARNING_POPULATORS,
+  [PERSONALIZED_HERO]: learning.populatePersonalizedHeroBlock
 })
 
 function getBlockPopulators () {

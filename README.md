@@ -596,7 +596,37 @@ test behavior remain unchanged.
   test/learner-mocks.test.js test/mock-for-you.test.js test/compose-plan.test.js
 ```
 
-## Dynamic Gemini block personalization (Phase 18)
+## Backend-owned Hero and one-plus-five page integration (Phase 25)
+
+The [Hero contract](docs/exl-academy-personalized-hero-contract.md) and
+[integration report](../exl-academy/docs/exl-academy-phase25-hero-integration.md)
+document the current synthetic My Hub contract. The backend inserts one distinct
+`personalized-hero-carousel` first through the existing semantic/JSON/escaped-HTML
+pipeline. It is renderable, non-repeatable and never planner-eligible.
+
+Hero cards use exact selected STARTED courses, independently validated open-program
+summaries and explicit-award fallback, in the approved deterministic source order.
+No new context/fixture/catalog, imagery, action resolver or qualification is invented.
+All qualifying cards are retained rather than capped to the current fixture maximum3.
+
+`planMyHubBlocks` selects only currently available non-Hero optional names, at most
+five, preserving order/repeatability and source gates. Zero available optional names
+permits an explicit Hero-only page without a provider call; provider failure is not
+converted into that state. `planEdsBlocks` retains its legacy one-to-six behavior.
+
+The existing page endpoint now returns exactly version2 synthetic metadata,
+`optionalPlan`, `sections` and `omittedSections`. Final `planIndex=0` is mandatory
+Hero; provider position `i` maps to final index `i+1`. Hero cannot be missing,
+duplicated, reordered or omitted. All final occurrences fit six. The frontend is
+coordinated and rejects old combined version1 rather than silently repairing it.
+
+Current registry totals are19 descriptors,12 renderable names and11 statically
+planner-eligible names. The old eleven block contracts/models remain unchanged;
+only the new backend-owned Hero has a runtime-only authoring distinction.
+Official shell access/capture limits are recorded separately; no shell workaround,
+new ALM/provider source, Course Outline/Gallery/Discovery or Phase26 is included.
+
+## Dynamic Gemini block personalization (Phase 18 history)
 
 The [personalization guide](docs/exl-academy-gemini-personalization.md) supersedes the
 historical three-candidate planner policy below. All eleven implemented names are
@@ -1008,18 +1038,22 @@ EDS registration and preloaded local decorators, and retains global shell owners
 
 ## Local personalized EDS page integration (Phase 10)
 
+Phase25 updates this existing route as described above; the original downstream
+stage contracts remain independently compatible.
+
 [The composition service](./actions/mock-learner-page/service.js) exports
 `buildMockLearnerPage({ learnerId, dependencies? })`. It directly invokes:
 
 1. The existing mock context adapter: load profile/baseline activity/catalog/supplement JSON and build the pure context.
-2. Phase 6 `planEdsBlocks({ learnerContext })`.
-3. Phase 7 `buildEdsBlockData({ learnerContext, blockPlan })`.
+2. Route-isolated `planMyHubBlocks({ learnerContext })`, with at most five non-Hero names.
+3. Phase 7 `buildEdsBlockData({ learnerContext, blockPlan })` over the mandatory-first complete rendering plan.
 4. Phase 8 `populateEdsBlockJson({ blockData })`.
 5. Phase 9 `renderEdsSections({ populatedBlocks })`.
 
-The return value is the exact Phase 9 rendering envelope, with no additional wrapper.
-There are no internal HTTP requests, new course-selection rules, live ALM providers,
-fallback plans or changes to existing stage contracts. Server-side tests can inject
+The return value is the deliberate version2 page envelope, including the separate
+version1 optional plan. Standalone Phase9 rendering still returns its original
+version1 envelope. There are no internal HTTP requests, live ALM providers or fallback
+plans. Hero selection follows the documented approved source policy. Server-side tests can inject
 `loadContext`, `plan`, `buildData`, `populate` and `render`; normal requests use the real
 existing services and shared Gemini integration.
 
@@ -1043,7 +1077,7 @@ automated tests mock it and do not establish live model availability.
 
 | Condition | Page endpoint result |
 |---|---|
-| Successful composition | 200 with `{ schemaVersion, demoOnly, source, sections, omittedSections }` |
+| Successful composition | 200 with version2 `{ schemaVersion, demoOnly, source, optionalPlan, sections, omittedSections }` |
 | Unknown/invalid demo learner | Existing safe context 404/400 |
 | Missing/unreadable local data | Existing safe context 503 |
 | Malformed/invalid local data | Existing safe context 500 |

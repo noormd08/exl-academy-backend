@@ -6,6 +6,7 @@ This file is licensed to you under the Apache License, Version 2.0.
 const registry = require('../eds-block-registry/registry')
 
 const MAX_BLOCK_INSTANCES = 6
+const MAX_MY_HUB_OPTIONAL_BLOCKS = MAX_BLOCK_INSTANCES - 1
 const MAX_PLAN_TEXT_LENGTH = 4096
 
 class EdsPlanValidationError extends Error {
@@ -21,8 +22,7 @@ function requirePlan (valid, message) {
   if (!valid) throw new EdsPlanValidationError(message)
 }
 
-/** Validates static approval and, for provider output, the backend's current ready-name allowlist. */
-function validateBlockPlan (text, availableBlocks) {
+function parsePlan (text) {
   requirePlan(typeof text === 'string' && text.trim().length > 0, 'Expected non-empty JSON text.')
   requirePlan(text.length <= MAX_PLAN_TEXT_LENGTH, `Response exceeds ${MAX_PLAN_TEXT_LENGTH} characters.`)
   let plan
@@ -31,17 +31,30 @@ function validateBlockPlan (text, availableBlocks) {
   } catch {
     throw new EdsPlanValidationError('Response must be valid JSON.')
   }
+  return plan
+}
+
+function validatePlan (plan, availableBlocks, myHub) {
   requirePlan(plan !== null && typeof plan === 'object' && !Array.isArray(plan), 'Response must be a JSON object.')
-  requirePlan(Object.keys(plan).sort().join(',') === 'blocks,schemaVersion', 'Only schemaVersion and blocks are required and allowed.')
+  requirePlan(Reflect.ownKeys(plan).length === 2 && ['schemaVersion', 'blocks'].every(key =>
+    Object.hasOwn(plan, key) && Object.hasOwn(Object.getOwnPropertyDescriptor(plan, key), 'value')),
+  'Only schemaVersion and blocks are required and allowed.')
   requirePlan(plan.schemaVersion === 1, 'schemaVersion must be exactly 1.')
   requirePlan(Array.isArray(plan.blocks), 'blocks must be an array.')
-  requirePlan(plan.blocks.length > 0 && plan.blocks.length <= MAX_BLOCK_INSTANCES,
-    `blocks must contain 1 to ${MAX_BLOCK_INSTANCES} instances.`)
+  const maximum = myHub ? MAX_MY_HUB_OPTIONAL_BLOCKS : MAX_BLOCK_INSTANCES
+  const minimum = myHub && (availableBlocks === undefined ||
+    (Array.isArray(availableBlocks) && availableBlocks.length === 0)) ? 0 : 1
+  requirePlan(plan.blocks.length >= minimum && plan.blocks.length <= maximum,
+    `blocks must contain ${minimum} to ${maximum} instances.`)
+  requirePlan(Reflect.ownKeys(plan.blocks).length === plan.blocks.length + 1 &&
+    [...plan.blocks].every((name, index) => Object.hasOwn(plan.blocks, index)),
+  'blocks must be a dense array without extra properties.')
 
-  const eligibleNames = new Set(registry.getPlannerEligibleBlocks().map(block => block.name))
+  const eligibleNames = new Set(registry.getPlannerEligibleBlocks()
+    .filter(block => !myHub || block.name !== 'hero').map(block => block.name))
   let availableNames
   if (availableBlocks !== undefined) {
-    requirePlan(Array.isArray(availableBlocks) && availableBlocks.length > 0 &&
+    requirePlan(Array.isArray(availableBlocks) && (myHub || availableBlocks.length > 0) &&
       new Set(availableBlocks).size === availableBlocks.length &&
       [...availableBlocks].every(name => typeof name === 'string' && eligibleNames.has(name)),
     'Current availability must contain unique exact planner-eligible names.')
@@ -60,4 +73,16 @@ function validateBlockPlan (text, availableBlocks) {
   return { schemaVersion: 1, blocks: [...plan.blocks] }
 }
 
-module.exports = { validateBlockPlan, EdsPlanValidationError, MAX_BLOCK_INSTANCES }
+/** Legacy provider contract remains one to six names. */
+function validateBlockPlan (text, availableBlocks) {
+  return validatePlan(parsePlan(text), availableBlocks, false)
+}
+
+/** Route-owned optional plans accept provider text or an already-parsed server-side plan. */
+function validateMyHubPlan (value, availableBlocks) {
+  return validatePlan(typeof value === 'string' ? parsePlan(value) : value, availableBlocks, true)
+}
+
+module.exports = {
+  validateBlockPlan, validateMyHubPlan, EdsPlanValidationError, MAX_BLOCK_INSTANCES, MAX_MY_HUB_OPTIONAL_BLOCKS
+}

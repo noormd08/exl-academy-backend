@@ -3,12 +3,18 @@ Copyright 2026 Adobe. All rights reserved.
 This file is licensed to you under the Apache License, Version 2.0.
 */
 
-const { LEARNING_FIELDS, FACT_LABELS, titleField, thirdCell, factFields } = require('../shared/learning-blocks')
+const { LEARNING_FIELDS, FACT_LABELS, PERSONALIZED_HERO, titleField, thirdCell, factFields } = require('../shared/learning-blocks')
 
 function populateLearningBlock (block, data) {
-  const intro = [{ type: 'heading', level: 2, text: data.heading }]
+  const hero = block === PERSONALIZED_HERO
+  const intro = [{ type: 'heading', level: hero ? 1 : 2, text: data.heading }]
   if (Object.hasOwn(data, 'description')) intro.push({ type: 'paragraph', text: data.description })
-  const rows = [{ cells: [{ content: intro }] }]
+  const introCells = [{ content: intro }]
+  if (hero) introCells.push({ content: [{ type: 'facts', entries: [
+    { label: FACT_LABELS.schemaVersion, value: data.schemaVersion },
+    { label: FACT_LABELS.status, value: data.status }
+  ] }] })
+  const rows = [{ cells: introCells }]
   for (const item of data.items) {
     if (block === 'learning-stats') {
       rows.push({
@@ -49,6 +55,7 @@ function populateLearningPathBlock (data) { return populateLearningBlock('learni
 function populateSkillsDevelopmentBlock (data) { return populateLearningBlock('skills-development', data) }
 function populateExploreCategoriesBlock (data) { return populateLearningBlock('explore-categories', data) }
 function populateAchievementsBlock (data) { return populateLearningBlock('achievements', data) }
+function populatePersonalizedHeroBlock (data) { return populateLearningBlock(PERSONALIZED_HERO, data) }
 
 const LEARNING_POPULATORS = Object.freeze({
   'learning-spotlight': populateLearningSpotlightBlock,
@@ -64,5 +71,5 @@ const LEARNING_POPULATORS = Object.freeze({
 module.exports = {
   populateLearningSpotlightBlock, populateLearningStatsBlock, populateContinueLearningBlock,
   populateRecommendedLearningBlock, populateLearningPathBlock, populateSkillsDevelopmentBlock,
-  populateExploreCategoriesBlock, populateAchievementsBlock, LEARNING_POPULATORS
+  populateExploreCategoriesBlock, populateAchievementsBlock, populatePersonalizedHeroBlock, LEARNING_POPULATORS
 }

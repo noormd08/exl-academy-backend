@@ -105,11 +105,21 @@ function validateHandlerResult (block, result, context, blockSources) {
     requireData(typeof result.reason === 'string' && /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/.test(result.reason),
       code, 'Empty or blocked results require a machine-readable reason.')
   }
+  const { PERSONALIZED_HERO, LearningBlockError } = require('../shared/learning-blocks')
+  if (block === PERSONALIZED_HERO) {
+    try {
+      require('./learning-handlers').validatePersonalizedHeroResult(result, context)
+    } catch (error) {
+      if (!(error instanceof LearningBlockError)) throw error
+      throw new EdsBlockDataError(code, error.message)
+    }
+    return
+  }
   if (result.status === 'blocked') {
     requireData(result.data === null, code, 'Blocked handler data must be null.')
     return
   }
-  const { LEARNING_BLOCKS, LearningBlockError } = require('../shared/learning-blocks')
+  const { LEARNING_BLOCKS } = require('../shared/learning-blocks')
   if (LEARNING_BLOCKS.includes(block)) {
     try {
       require('./learning-handlers').validateLearningHandlerResult(block, result, context, blockSources)

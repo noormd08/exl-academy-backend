@@ -11,6 +11,12 @@ See [Gemini personalization](exl-academy-gemini-personalization.md) for the curr
 signal schema, dynamic allowlist and validation policy; DOM/content contracts below
 remain unchanged.
 
+**Phase25 current-route update:** a separate backend-owned
+[`personalized-hero-carousel`](exl-academy-personalized-hero-contract.md) is mandatory
+first and planner-ineligible. The synthetic page uses a version2 combined envelope
+with at most five non-Hero optional names; the general legacy planner remains six.
+The eight historical four-cell contracts below are unchanged, not repurposed as Hero.
+
 The binding specification is the
 [Phase 16 frontend DOM contract](../../exl-academy/docs/exl-academy-new-block-frontend-contracts.md).
 Its four-cell structure, labels and decorators remain authoritative.

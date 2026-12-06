@@ -3,7 +3,7 @@ Copyright 2026 Adobe. All rights reserved.
 This file is licensed to you under the Apache License, Version 2.0.
 */
 
-const { LEARNING_BLOCKS, HEADINGS } = require('../shared/learning-blocks')
+const { LEARNING_BLOCKS, HEADINGS, PERSONALIZED_HERO } = require('../shared/learning-blocks')
 
 const REQUIREMENTS = {
   'learning-spotlight': 'An explicit approved feature selection and exact course/program catalog reference; no implicit selection source.',
@@ -66,4 +66,38 @@ const LEARNING_DESCRIPTORS = LEARNING_BLOCKS.map(name => ({
   }
 }))
 
-module.exports = { LEARNING_DESCRIPTORS }
+const HERO_DESCRIPTOR = {
+  name: PERSONALIZED_HERO,
+  category: 'personalized',
+  description: 'Mandatory backend-owned welcome and deterministic source-bound learning cards; never selected by a planner.',
+  plannerEligible: false,
+  eligibilityReason: 'The synthetic page owner supplies exactly one first instance outside optional Gemini planning.',
+  repeatable: false,
+  renderingMode: 'existing-decorator',
+  dataRequirements: [
+    'Validated selected synthetic profile, explicit started courses, validated open-program summaries or explicit award fallback.',
+    'No invented media, navigation, progress, source selection or qualifications.'
+  ],
+  domContract: {
+    rows: 'One dedicated H1 intro with schema/status facts, followed by ordered source-bound item rows; zero items is valid.',
+    cells: 'Two intro cells; four item cells: H3/description, named facts, optional approved image, supplied actions.',
+    behavior: 'Backend-owned order; local manual accessible carousel with no cloning or autoplay and a visible zero-card greeting.',
+    variations: []
+  },
+  authoringContractStatus: 'backend-owned',
+  renderingReadiness: {
+    frontend: 'decorator-available',
+    runtimeDataContract: 'implemented',
+    dataHandler: 'implemented',
+    htmlRenderer: 'implemented',
+    missing: []
+  },
+  sourcePaths: {
+    directory: `../exl-academy/blocks/${PERSONALIZED_HERO}`,
+    javascript: `../exl-academy/blocks/${PERSONALIZED_HERO}/${PERSONALIZED_HERO}.js`,
+    css: `../exl-academy/blocks/${PERSONALIZED_HERO}/${PERSONALIZED_HERO}.css`,
+    authoringDefinition: null
+  }
+}
+
+module.exports = { LEARNING_DESCRIPTORS, HERO_DESCRIPTOR }

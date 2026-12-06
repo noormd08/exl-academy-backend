@@ -4,8 +4,8 @@ This file is licensed to you under the Apache License, Version 2.0.
 */
 
 const assert = require('node:assert/strict')
-const { LEARNING_BLOCKS } = require('../shared/learning-blocks')
-const { LEARNING_DESCRIPTORS } = require('./learning-blocks')
+const { LEARNING_BLOCKS, PERSONALIZED_HERO } = require('../shared/learning-blocks')
+const { LEARNING_DESCRIPTORS, HERO_DESCRIPTOR } = require('./learning-blocks')
 
 const CATEGORIES = new Set(['content', 'layout', 'personalized', 'shell'])
 const EXCLUDED_NAMES = new Set([
@@ -351,7 +351,7 @@ const BLOCK_REGISTRY = [
       authoringDefinition: '../exl-academy/blocks/pl-todays-plan/_pl-todays-plan.json'
     }
   }
-].concat(LEARNING_DESCRIPTORS)
+].concat(LEARNING_DESCRIPTORS, HERO_DESCRIPTOR)
 
 /** Pure descriptor/policy validation; actual source existence is checked by source tests. */
 function validateBlockRegistry (registry) {
@@ -374,6 +374,7 @@ function validateBlockRegistry (registry) {
       `Invalid rendering readiness for ${block.name}`)
 
     const implementedLearning = LEARNING_BLOCKS.includes(block.name)
+    const mandatoryHero = block.name === PERSONALIZED_HERO
     const personalized = block.category === 'personalized' || block.name.startsWith('pl-')
     const legacyPersonalized = block.name.startsWith('pl-')
     const shell = block.category === 'shell' || ['header', 'footer'].includes(block.name)
@@ -397,15 +398,15 @@ function validateBlockRegistry (registry) {
     const expectedMode = specialized ? 'specialized-loading' : block.name === 'hero' ? 'css-driven' : 'existing-decorator'
     const expectedFrontend = specialized ? 'specialized-loader' : legacyPersonalized ? 'content-disabled'
       : block.name === 'hero' ? 'css-only' : 'decorator-available'
-    const expectedAuthoring = shell ? 'global-shell' : legacyPersonalized ? 'registration-only' : 'modeled'
+    const expectedAuthoring = mandatoryHero ? 'backend-owned' : shell ? 'global-shell' : legacyPersonalized ? 'registration-only' : 'modeled'
     assert.equal(block.renderingMode, expectedMode, `Incorrect rendering mode for ${block.name}`)
     assert.equal(block.renderingReadiness.frontend, expectedFrontend, `Incorrect frontend readiness for ${block.name}`)
     assert.equal(block.authoringContractStatus, expectedAuthoring, `Incorrect authoring contract status for ${block.name}`)
     for (const key of ['runtimeDataContract', 'dataHandler', 'htmlRenderer']) {
-      assert.equal(block.renderingReadiness[key], specialized ? 'out-of-scope' : implementedLearning ? 'implemented' : 'pending',
+      assert.equal(block.renderingReadiness[key], specialized ? 'out-of-scope' : implementedLearning || mandatoryHero ? 'implemented' : 'pending',
         `Backend ${key} is not implemented for ${block.name}`)
     }
-    if (!specialized && !implementedLearning) assert.ok(block.renderingReadiness.missing.length > 0, `Missing pending implementation details for ${block.name}`)
+    if (!specialized && !implementedLearning && !mandatoryHero) assert.ok(block.renderingReadiness.missing.length > 0, `Missing pending implementation details for ${block.name}`)
 
     const prefix = `../exl-academy/blocks/${block.name}`
     assert.ok(isRecord(block.sourcePaths), `Invalid source paths for ${block.name}`)
@@ -414,7 +415,7 @@ function validateBlockRegistry (registry) {
     assert.equal(block.sourcePaths.directory, prefix, `Invalid source directory for ${block.name}`)
     assert.equal(block.sourcePaths.javascript, `${prefix}/${block.name}.js`, `Invalid JavaScript source path for ${block.name}`)
     assert.equal(block.sourcePaths.css, `${prefix}/${block.name}.css`, `Invalid CSS source path for ${block.name}`)
-    assert.equal(block.sourcePaths.authoringDefinition, shell ? null : `${prefix}/_${block.name}.json`,
+    assert.equal(block.sourcePaths.authoringDefinition, shell || mandatoryHero ? null : `${prefix}/_${block.name}.json`,
       `Invalid authoring source path for ${block.name}`)
   }
 }

@@ -1,7 +1,8 @@
 const fs = require('node:fs')
 const registry = require('../actions/eds-block-registry/registry')
 const { resolveBlockAvailability } = require('../actions/eds-block-planner/availability')
-const { planEdsBlocks } = require('../actions/eds-block-planner/service')
+const { planEdsBlocks, planMyHubBlocks } = require('../actions/eds-block-planner/service')
+const { PERSONALIZED_HERO } = require('../actions/shared/learning-blocks')
 const { getMockLearnerContext } = require('../actions/mock-learner-context/api')
 const { buildMockLearnerContext } = require('../actions/mock-learner-context/service')
 const { buildMockLearnerPage } = require('../actions/mock-learner-page/service')
@@ -136,16 +137,16 @@ describe('availability-filtered Gemini composition', () => {
     const learnerContext = contextFor(id)
     const resolved = resolveBlockAvailability({ learnerContext })
     const blocks = ['achievements', 'continue-learning', 'learning-path', 'skills-development', 'learning-stats', 'explore-categories']
-      .filter(name => resolved.availableBlocks.includes(name)).reverse()
+      .filter(name => resolved.availableBlocks.includes(name)).reverse().slice(0, 5)
     const generateContent = jest.fn().mockResolvedValue(output(blocks))
     const result = await buildMockLearnerPage({
       learnerId: id,
-      dependencies: { plan: input => planEdsBlocks(input, { createClient: () => ({ generateContent }) }) }
+      dependencies: { plan: input => planMyHubBlocks(input, { createClient: () => ({ generateContent }) }) }
     })
     const request = generateContent.mock.calls[0][0]
     const message = JSON.parse(request.contents[0].parts[0].text)
     expect(Object.keys(message)).toEqual(['learnerSignals', 'availableBlocks'])
-    expect(message.availableBlocks).toEqual(resolved.availableBlocks)
+    expect(message.availableBlocks).toEqual(resolved.availableBlocks.filter(name => name !== 'hero'))
     expect(message.learnerSignals).toEqual(resolved.learnerSignals)
     const summaryKeys = ['demoOnly', 'source', 'personaId', 'jobRole', 'interests', 'activityCounts',
       ...(learnerContext.learner.skills ? ['simulatedSkills'] : []), 'learningGoalThemes', 'skillEvidence', 'latestActivityDate']
@@ -157,8 +158,9 @@ describe('availability-filtered Gemini composition', () => {
     expect(inventory.map(item => item.name)).toEqual(message.availableBlocks)
     expect(inventory.find(item => item.name === 'skills-development').description).toContain('assessment evidence')
     expect(request.systemInstruction.parts[0].text).toContain('no block is mandatory or required first')
-    expect(request.systemInstruction.parts[0].text).toContain('Fewer than six')
-    expect(result.sections.map(section => section.block)).toEqual(blocks)
+    expect(request.systemInstruction.parts[0].text).toContain('Fewer than five')
+    expect(result.sections.map(section => section.block)).toEqual([PERSONALIZED_HERO, ...blocks])
+    expect(result.optionalPlan.blocks).toEqual(blocks)
     expect(result.omittedSections).toEqual([])
   })
 
@@ -180,10 +182,11 @@ describe('availability-filtered Gemini composition', () => {
     const generateContent = jest.fn().mockResolvedValue(output(['learning-path']))
     const result = await buildMockLearnerPage({
       learnerId: IDS[0],
-      dependencies: { blockSources, plan: input => planEdsBlocks(input, { createClient: () => ({ generateContent }) }) }
+      dependencies: { blockSources, plan: input => planMyHubBlocks(input, { createClient: () => ({ generateContent }) }) }
     })
-    expect(result.sections[0].html).toContain('57.5')
-    expect(result.sections[0].html).toContain('learningProgram:demo-v2-web')
+    const path = result.sections.find(section => section.block === 'learning-path')
+    expect(path.html).toContain('57.5')
+    expect(path.html).toContain('learningProgram:demo-v2-web')
     expect(JSON.stringify(generateContent.mock.calls[0][0])).not.toContain('learningProgram:demo-v2-web')
     expect(result.omittedSections).toEqual([])
   })

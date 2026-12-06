@@ -6,6 +6,7 @@ This file is licensed to you under the Apache License, Version 2.0.
 const assert = require('node:assert/strict')
 const {
   LEARNING_FIELDS, LEARNING_BLOCKS, HEADINGS, CATEGORIES, EVIDENCE, METRICS, EMPTY_REASONS,
+  HERO_ITEM_FIELDS, validatePersonalizedHeroData,
   LearningBlockError, check, fields, array, text, reference, action, image, validateLearningData
 } = require('../shared/learning-blocks')
 const { deriveProgramProgress, enrollmentKey } = require('../mock-learner-activity/validation')
@@ -143,6 +144,10 @@ function pathSource (context, sources) {
   const enrollment = sources?.learningProgramId
     ? enrollments.find(item => item.loId === sources.learningProgramId) : enrollments[0]
   check(enrollment, 'An explicit path program must be enrolled by the selected learner.')
+  return programSource(context, learning, enrollment)
+}
+
+function programSource (context, learning, enrollment) {
   const evidence = learning.programs.find(item => item.loId === enrollment.loId)
   check(evidence, 'Missing enrolled program evidence.')
   if (evidence.courseIds === null) return { reason: 'program_membership_unavailable' }
@@ -330,6 +335,52 @@ function buildAchievementsData ({ learnerContext } = {}) {
     : empty('achievements')
 }
 
+function resolvePersonalizedHeroData (context) {
+  const learning = richEvidence(context)
+  const keepFields = value => Object.fromEntries(Object.entries(value).filter(([field]) => HERO_ITEM_FIELDS.includes(field)))
+  const items = startedItems(context).map(item => ({ id: item.loId, kind: 'course', ...keepFields(item) }))
+  let unavailable = !learning
+  for (const enrollment of context.activity.enrollments.filter(item =>
+    item.type === 'learningProgram' && ['ENROLLED', 'STARTED'].includes(item.state))) {
+    if (!learning) continue
+    const source = programSource(context, learning, enrollment)
+    if (source.reason) {
+      unavailable = true
+      continue
+    }
+    const item = joinedItem(context, 'learning-spotlight', { kind: 'learningProgram', loId: enrollment.loId })
+    items.push({
+      id: enrollment.loId, ...keepFields(item), state: enrollment.state, progressPercent: enrollment.progressPercent
+    })
+  }
+  if (!items.length && learning) {
+    const awards = learning.achievements.map(record => ({ record, item: awardItem(context, learning, record) }))
+    if (awards.length) validateLearningData('achievements', { heading: HEADINGS.achievements, items: awards.map(value => value.item) })
+    awards.sort((a, b) => new Date(b.record.awardedAt).getTime() - new Date(a.record.awardedAt).getTime() ||
+      (a.record.id < b.record.id ? -1 : a.record.id > b.record.id ? 1 : 0))
+    items.push(...awards.map(({ record, item }) => ({
+      id: record.id, kind: 'achievement', ...keepFields(item)
+    })))
+  }
+  const status = items.length ? 'ready' : unavailable ? 'unavailable' : 'empty'
+  const data = { schemaVersion: 1, heading: `Welcome, ${context.learner.jobRole}`, status, items }
+  if (status !== 'ready') data.description = status === 'empty'
+    ? 'No current learning cards are available.'
+    : 'Learning card evidence is unavailable in this synthetic context.'
+  validatePersonalizedHeroData(data)
+  return data
+}
+
+function buildPersonalizedHeroData ({ learnerContext } = {}) {
+  return { status: 'ready', data: resolvePersonalizedHeroData(learnerContext) }
+}
+
+function validatePersonalizedHeroResult (result, context) {
+  check(result.status === 'ready', 'The mandatory Hero cannot be omitted or hidden.')
+  validatePersonalizedHeroData(result.data)
+  equal(result.data, resolvePersonalizedHeroData(context))
+}
+
 /** Independent source binding uses the shared record projections, not another handler invocation. */
 function validateLearningHandlerResult (block, result, context, blockSources) {
   check(LEARNING_BLOCKS.includes(block), 'Unknown learning handler.')
@@ -390,5 +441,6 @@ const LEARNING_HANDLERS = Object.freeze({
 module.exports = {
   buildLearningSpotlightData, buildLearningStatsData, buildContinueLearningData, buildRecommendedLearningData,
   buildLearningPathData, buildSkillsDevelopmentData, buildExploreCategoriesData, buildAchievementsData,
+  buildPersonalizedHeroData, resolvePersonalizedHeroData, validatePersonalizedHeroResult,
   validateBlockSources, validateLearningHandlerResult, LEARNING_HANDLERS
 }
