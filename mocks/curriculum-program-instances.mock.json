@@ -1,0 +1,1070 @@
+{
+  "schemaVersion": 1,
+  "demoOnly": true,
+  "source": "synthetic-demo",
+  "id": "curriculumDataset:synthetic:v1",
+  "notice": "Fictional program-instance curricula and per-level activity examples; not ALM curricula, real cohorts or new learner enrollments.",
+  "asOf": "2026-11-30T23:59:59.000Z",
+  "learnerIds": [
+    "DEMO_USER_001",
+    "DEMO_USER_002",
+    "DEMO_USER_003",
+    "DEMO_USER_004",
+    "DEMO_USER_005",
+    "DEMO_USER_006",
+    "DEMO_USER_007",
+    "DEMO_USER_008",
+    "DEMO_USER_009",
+    "DEMO_USER_010"
+  ],
+  "programInstances": [
+    {
+      "id": "programInstance:synthetic:DEMO_USER_001:web",
+      "kind": "synthetic-program-instance",
+      "learnerId": "DEMO_USER_001",
+      "enrollmentId": "DEMO_USER_001/learningProgram:demo-v2-web",
+      "learningProgramId": "learningProgram:demo-v2-web",
+      "curriculumId": "curriculum:synthetic:DEMO_USER_001:web",
+      "state": "STARTED",
+      "progressPercent": 57.5,
+      "progressBasis": "course-progress-mean-v1",
+      "source": "synthetic-demo"
+    },
+    {
+      "id": "programInstance:synthetic:DEMO_USER_002:marketo",
+      "kind": "synthetic-program-instance",
+      "learnerId": "DEMO_USER_002",
+      "enrollmentId": "DEMO_USER_002/learningProgram:demo-v2-marketo-journeys",
+      "learningProgramId": "learningProgram:demo-v2-marketo-journeys",
+      "curriculumId": "curriculum:synthetic:DEMO_USER_002:marketo",
+      "state": "STARTED",
+      "progressPercent": 77.5,
+      "progressBasis": "course-progress-mean-v1",
+      "source": "synthetic-demo"
+    },
+    {
+      "id": "programInstance:synthetic:DEMO_USER_003:workfront",
+      "kind": "synthetic-program-instance",
+      "learnerId": "DEMO_USER_003",
+      "enrollmentId": "DEMO_USER_003/learningProgram:demo-v2-workfront-collaboration",
+      "learningProgramId": "learningProgram:demo-v2-workfront-collaboration",
+      "curriculumId": "curriculum:synthetic:DEMO_USER_003:workfront",
+      "state": "ENROLLED",
+      "progressPercent": 0,
+      "progressBasis": "course-progress-mean-v1",
+      "source": "synthetic-demo"
+    },
+    {
+      "id": "programInstance:synthetic:DEMO_USER_004:python",
+      "kind": "synthetic-program-instance",
+      "learnerId": "DEMO_USER_004",
+      "enrollmentId": "DEMO_USER_004/learningProgram:demo-v2-python-statistics",
+      "learningProgramId": "learningProgram:demo-v2-python-statistics",
+      "curriculumId": "curriculum:synthetic:DEMO_USER_004:python",
+      "state": "COMPLETED",
+      "progressPercent": 100,
+      "progressBasis": "course-progress-mean-v1",
+      "source": "synthetic-demo"
+    },
+    {
+      "id": "programInstance:synthetic:DEMO_USER_005:figma",
+      "kind": "synthetic-program-instance",
+      "learnerId": "DEMO_USER_005",
+      "enrollmentId": "DEMO_USER_005/learningProgram:demo-v2-figma-systems",
+      "learningProgramId": "learningProgram:demo-v2-figma-systems",
+      "curriculumId": "curriculum:synthetic:DEMO_USER_005:figma",
+      "state": "STARTED",
+      "progressPercent": 41.67,
+      "progressBasis": "course-progress-mean-v1",
+      "source": "synthetic-demo"
+    },
+    {
+      "id": "programInstance:synthetic:DEMO_USER_006:experience",
+      "kind": "synthetic-program-instance",
+      "learnerId": "DEMO_USER_006",
+      "enrollmentId": "DEMO_USER_006/learningProgram:demo-v2-experience-cloud",
+      "learningProgramId": "learningProgram:demo-v2-experience-cloud",
+      "curriculumId": "curriculum:synthetic:DEMO_USER_006:experience",
+      "state": "STARTED",
+      "progressPercent": 39.17,
+      "progressBasis": "course-progress-mean-v1",
+      "source": "synthetic-demo"
+    },
+    {
+      "id": "programInstance:synthetic:DEMO_USER_007:agile",
+      "kind": "synthetic-program-instance",
+      "learnerId": "DEMO_USER_007",
+      "enrollmentId": "DEMO_USER_007/learningProgram:demo-v2-agile-scrum",
+      "learningProgramId": "learningProgram:demo-v2-agile-scrum",
+      "curriculumId": "curriculum:synthetic:DEMO_USER_007:agile",
+      "state": "COMPLETED",
+      "progressPercent": 100,
+      "progressBasis": "course-progress-mean-v1",
+      "source": "synthetic-demo"
+    },
+    {
+      "id": "programInstance:synthetic:DEMO_USER_008:people",
+      "kind": "synthetic-program-instance",
+      "learnerId": "DEMO_USER_008",
+      "enrollmentId": "DEMO_USER_008/learningProgram:demo-v2-people-operations",
+      "learningProgramId": "learningProgram:demo-v2-people-operations",
+      "curriculumId": "curriculum:synthetic:DEMO_USER_008:people",
+      "state": "STARTED",
+      "progressPercent": 16.67,
+      "progressBasis": "course-progress-mean-v1",
+      "source": "synthetic-demo"
+    },
+    {
+      "id": "programInstance:synthetic:DEMO_USER_009:cloud",
+      "kind": "synthetic-program-instance",
+      "learnerId": "DEMO_USER_009",
+      "enrollmentId": "DEMO_USER_009/learningProgram:demo-v2-cloud-devops",
+      "learningProgramId": "learningProgram:demo-v2-cloud-devops",
+      "curriculumId": "curriculum:synthetic:DEMO_USER_009:cloud",
+      "state": "STARTED",
+      "progressPercent": 60,
+      "progressBasis": "course-progress-mean-v1",
+      "source": "synthetic-demo"
+    }
+  ],
+  "curricula": [
+    {
+      "id": "curriculum:synthetic:DEMO_USER_001:web",
+      "programInstanceId": "programInstance:synthetic:DEMO_USER_001:web",
+      "title": "Demo web interface practice curriculum",
+      "source": "synthetic-demo",
+      "sections": [
+        {
+          "id": "section:synthetic:DEMO_USER_001:web:orientation",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_001:web",
+          "order": 1,
+          "title": "Demo orientation",
+          "status": "COMPLETED",
+          "progressPercent": 100,
+          "source": "synthetic-demo",
+          "lessons": [
+            {
+              "id": "item:synthetic:DEMO_USER_001:web:reading",
+              "sectionId": "section:synthetic:DEMO_USER_001:web:orientation",
+              "order": 1,
+              "kind": "lesson",
+              "title": "Demo context reading exercise",
+              "status": "COMPLETED",
+              "progressPercent": 100,
+              "durationMinutes": 10,
+              "learningObject": { "kind": "course", "loId": "course:demo-v2-web-js-basics", "relation": "related" },
+              "source": "synthetic-demo"
+            },
+            {
+              "id": "item:synthetic:DEMO_USER_001:web:terms",
+              "sectionId": "section:synthetic:DEMO_USER_001:web:orientation",
+              "order": 2,
+              "kind": "activity",
+              "title": "Demo terminology review",
+              "status": "COMPLETED",
+              "progressPercent": null,
+              "source": "synthetic-demo"
+            }
+          ]
+        },
+        {
+          "id": "section:synthetic:DEMO_USER_001:web:practice",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_001:web",
+          "order": 2,
+          "title": "Demo guided exercises",
+          "status": "IN_PROGRESS",
+          "progressPercent": 35,
+          "source": "synthetic-demo",
+          "lessons": [
+            {
+              "id": "item:synthetic:DEMO_USER_001:web:scenario",
+              "sectionId": "section:synthetic:DEMO_USER_001:web:practice",
+              "order": 1,
+              "kind": "activity",
+              "title": "Demo scenario walkthrough",
+              "status": "IN_PROGRESS",
+              "progressPercent": 20,
+              "source": "synthetic-demo"
+            },
+            {
+              "id": "item:synthetic:DEMO_USER_001:web:explanation",
+              "sectionId": "section:synthetic:DEMO_USER_001:web:practice",
+              "order": 2,
+              "kind": "activity",
+              "title": "Demo explanation exercise",
+              "status": "IN_PROGRESS",
+              "progressPercent": 70,
+              "durationMinutes": 15,
+              "source": "synthetic-demo"
+            }
+          ]
+        },
+        {
+          "id": "section:synthetic:DEMO_USER_001:web:review",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_001:web",
+          "order": 3,
+          "title": "Demo independent review",
+          "status": "NOT_STARTED",
+          "progressPercent": 0,
+          "source": "synthetic-demo",
+          "lessons": [
+            {
+              "id": "item:synthetic:DEMO_USER_001:web:check",
+              "sectionId": "section:synthetic:DEMO_USER_001:web:review",
+              "order": 1,
+              "kind": "activity",
+              "title": "Demo summary check",
+              "status": "NOT_STARTED",
+              "progressPercent": 0,
+              "source": "synthetic-demo"
+            }
+          ]
+        },
+        {
+          "id": "section:synthetic:DEMO_USER_001:web:reflection",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_001:web",
+          "order": 4,
+          "title": "Demo optional reflection",
+          "description": "Fictional reflection section with no assigned child activities.",
+          "status": null,
+          "progressPercent": null,
+          "source": "synthetic-demo",
+          "lessons": []
+        }
+      ]
+    },
+    {
+      "id": "curriculum:synthetic:DEMO_USER_002:marketo",
+      "programInstanceId": "programInstance:synthetic:DEMO_USER_002:marketo",
+      "title": "Demo marketing operations practice curriculum",
+      "source": "synthetic-demo",
+      "sections": [
+        {
+          "id": "section:synthetic:DEMO_USER_002:marketo:orientation",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_002:marketo",
+          "order": 1,
+          "title": "Demo orientation",
+          "status": "COMPLETED",
+          "progressPercent": 100,
+          "source": "synthetic-demo",
+          "lessons": [
+            {
+              "id": "item:synthetic:DEMO_USER_002:marketo:reading",
+              "sectionId": "section:synthetic:DEMO_USER_002:marketo:orientation",
+              "order": 1,
+              "kind": "lesson",
+              "title": "Demo context reading exercise",
+              "status": "COMPLETED",
+              "progressPercent": 100,
+              "durationMinutes": 10,
+              "learningObject": { "kind": "course", "loId": "course:demo-v2-marketo-journeys-marketo-overview", "relation": "related" },
+              "source": "synthetic-demo"
+            },
+            {
+              "id": "item:synthetic:DEMO_USER_002:marketo:terms",
+              "sectionId": "section:synthetic:DEMO_USER_002:marketo:orientation",
+              "order": 2,
+              "kind": "activity",
+              "title": "Demo terminology review",
+              "status": "COMPLETED",
+              "progressPercent": null,
+              "source": "synthetic-demo"
+            }
+          ]
+        },
+        {
+          "id": "section:synthetic:DEMO_USER_002:marketo:practice",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_002:marketo",
+          "order": 2,
+          "title": "Demo guided exercises",
+          "status": "IN_PROGRESS",
+          "progressPercent": 35,
+          "source": "synthetic-demo",
+          "lessons": [
+            {
+              "id": "item:synthetic:DEMO_USER_002:marketo:scenario",
+              "sectionId": "section:synthetic:DEMO_USER_002:marketo:practice",
+              "order": 1,
+              "kind": "activity",
+              "title": "Demo scenario walkthrough",
+              "status": "IN_PROGRESS",
+              "progressPercent": 20,
+              "source": "synthetic-demo"
+            },
+            {
+              "id": "item:synthetic:DEMO_USER_002:marketo:explanation",
+              "sectionId": "section:synthetic:DEMO_USER_002:marketo:practice",
+              "order": 2,
+              "kind": "activity",
+              "title": "Demo explanation exercise",
+              "status": "IN_PROGRESS",
+              "progressPercent": 70,
+              "durationMinutes": 15,
+              "source": "synthetic-demo"
+            }
+          ]
+        },
+        {
+          "id": "section:synthetic:DEMO_USER_002:marketo:review",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_002:marketo",
+          "order": 3,
+          "title": "Demo independent review",
+          "status": "NOT_STARTED",
+          "progressPercent": 0,
+          "source": "synthetic-demo",
+          "lessons": [
+            {
+              "id": "item:synthetic:DEMO_USER_002:marketo:check",
+              "sectionId": "section:synthetic:DEMO_USER_002:marketo:review",
+              "order": 1,
+              "kind": "activity",
+              "title": "Demo summary check",
+              "status": "NOT_STARTED",
+              "progressPercent": 0,
+              "source": "synthetic-demo"
+            }
+          ]
+        },
+        {
+          "id": "section:synthetic:DEMO_USER_002:marketo:reflection",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_002:marketo",
+          "order": 4,
+          "title": "Demo optional reflection",
+          "status": null,
+          "progressPercent": null,
+          "source": "synthetic-demo",
+          "lessons": []
+        }
+      ]
+    },
+    {
+      "id": "curriculum:synthetic:DEMO_USER_003:workfront",
+      "programInstanceId": "programInstance:synthetic:DEMO_USER_003:workfront",
+      "title": "Demo collaboration practice curriculum",
+      "source": "synthetic-demo",
+      "sections": [
+        {
+          "id": "section:synthetic:DEMO_USER_003:workfront:orientation",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_003:workfront",
+          "order": 1,
+          "title": "Demo orientation",
+          "status": "NOT_STARTED",
+          "progressPercent": 0,
+          "source": "synthetic-demo",
+          "lessons": [
+            {
+              "id": "item:synthetic:DEMO_USER_003:workfront:reading",
+              "sectionId": "section:synthetic:DEMO_USER_003:workfront:orientation",
+              "order": 1,
+              "kind": "lesson",
+              "title": "Demo context reading exercise",
+              "status": "NOT_STARTED",
+              "progressPercent": 0,
+              "durationMinutes": 10,
+              "learningObject": { "kind": "course", "loId": "course:demo-v2-workfront-collaboration-collaboration-basics", "relation": "related" },
+              "source": "synthetic-demo"
+            },
+            {
+              "id": "item:synthetic:DEMO_USER_003:workfront:terms",
+              "sectionId": "section:synthetic:DEMO_USER_003:workfront:orientation",
+              "order": 2,
+              "kind": "activity",
+              "title": "Demo terminology review",
+              "status": "NOT_STARTED",
+              "progressPercent": null,
+              "source": "synthetic-demo"
+            }
+          ]
+        },
+        {
+          "id": "section:synthetic:DEMO_USER_003:workfront:practice",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_003:workfront",
+          "order": 2,
+          "title": "Demo guided exercises",
+          "status": "NOT_STARTED",
+          "progressPercent": 0,
+          "source": "synthetic-demo",
+          "lessons": [
+            {
+              "id": "item:synthetic:DEMO_USER_003:workfront:scenario",
+              "sectionId": "section:synthetic:DEMO_USER_003:workfront:practice",
+              "order": 1,
+              "kind": "activity",
+              "title": "Demo scenario walkthrough",
+              "status": "NOT_STARTED",
+              "progressPercent": 0,
+              "source": "synthetic-demo"
+            },
+            {
+              "id": "item:synthetic:DEMO_USER_003:workfront:explanation",
+              "sectionId": "section:synthetic:DEMO_USER_003:workfront:practice",
+              "order": 2,
+              "kind": "activity",
+              "title": "Demo explanation exercise",
+              "status": "NOT_STARTED",
+              "progressPercent": 0,
+              "durationMinutes": 15,
+              "source": "synthetic-demo"
+            }
+          ]
+        },
+        {
+          "id": "section:synthetic:DEMO_USER_003:workfront:review",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_003:workfront",
+          "order": 3,
+          "title": "Demo independent review",
+          "status": "NOT_STARTED",
+          "progressPercent": 0,
+          "source": "synthetic-demo",
+          "lessons": [
+            {
+              "id": "item:synthetic:DEMO_USER_003:workfront:check",
+              "sectionId": "section:synthetic:DEMO_USER_003:workfront:review",
+              "order": 1,
+              "kind": "activity",
+              "title": "Demo summary check",
+              "status": "NOT_STARTED",
+              "progressPercent": 0,
+              "source": "synthetic-demo"
+            }
+          ]
+        },
+        {
+          "id": "section:synthetic:DEMO_USER_003:workfront:reflection",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_003:workfront",
+          "order": 4,
+          "title": "Demo optional reflection",
+          "status": "NOT_STARTED",
+          "progressPercent": 0,
+          "source": "synthetic-demo",
+          "lessons": []
+        }
+      ]
+    },
+    {
+      "id": "curriculum:synthetic:DEMO_USER_004:python",
+      "programInstanceId": "programInstance:synthetic:DEMO_USER_004:python",
+      "title": "Demo analysis practice curriculum",
+      "source": "synthetic-demo",
+      "sections": [
+        {
+          "id": "section:synthetic:DEMO_USER_004:python:orientation",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_004:python",
+          "order": 1,
+          "title": "Demo orientation",
+          "status": "COMPLETED",
+          "progressPercent": 100,
+          "source": "synthetic-demo",
+          "lessons": [
+            {
+              "id": "item:synthetic:DEMO_USER_004:python:reading",
+              "sectionId": "section:synthetic:DEMO_USER_004:python:orientation",
+              "order": 1,
+              "kind": "lesson",
+              "title": "Demo context reading exercise",
+              "status": "COMPLETED",
+              "progressPercent": 100,
+              "durationMinutes": 10,
+              "learningObject": { "kind": "course", "loId": "course:demo-v2-python-statistics-python-basics", "relation": "related" },
+              "source": "synthetic-demo"
+            },
+            {
+              "id": "item:synthetic:DEMO_USER_004:python:terms",
+              "sectionId": "section:synthetic:DEMO_USER_004:python:orientation",
+              "order": 2,
+              "kind": "activity",
+              "title": "Demo terminology review",
+              "status": "COMPLETED",
+              "progressPercent": null,
+              "source": "synthetic-demo"
+            }
+          ]
+        },
+        {
+          "id": "section:synthetic:DEMO_USER_004:python:practice",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_004:python",
+          "order": 2,
+          "title": "Demo guided exercises",
+          "status": "COMPLETED",
+          "progressPercent": 100,
+          "source": "synthetic-demo",
+          "lessons": [
+            {
+              "id": "item:synthetic:DEMO_USER_004:python:scenario",
+              "sectionId": "section:synthetic:DEMO_USER_004:python:practice",
+              "order": 1,
+              "kind": "activity",
+              "title": "Demo scenario walkthrough",
+              "status": "COMPLETED",
+              "progressPercent": 100,
+              "source": "synthetic-demo"
+            },
+            {
+              "id": "item:synthetic:DEMO_USER_004:python:explanation",
+              "sectionId": "section:synthetic:DEMO_USER_004:python:practice",
+              "order": 2,
+              "kind": "activity",
+              "title": "Demo explanation exercise",
+              "status": "COMPLETED",
+              "progressPercent": 100,
+              "durationMinutes": 15,
+              "source": "synthetic-demo"
+            }
+          ]
+        },
+        {
+          "id": "section:synthetic:DEMO_USER_004:python:review",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_004:python",
+          "order": 3,
+          "title": "Demo independent review",
+          "status": "COMPLETED",
+          "progressPercent": 100,
+          "source": "synthetic-demo",
+          "lessons": [
+            {
+              "id": "item:synthetic:DEMO_USER_004:python:check",
+              "sectionId": "section:synthetic:DEMO_USER_004:python:review",
+              "order": 1,
+              "kind": "activity",
+              "title": "Demo summary check",
+              "status": "COMPLETED",
+              "progressPercent": 100,
+              "source": "synthetic-demo"
+            }
+          ]
+        },
+        {
+          "id": "section:synthetic:DEMO_USER_004:python:reflection",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_004:python",
+          "order": 4,
+          "title": "Demo optional reflection",
+          "status": "COMPLETED",
+          "progressPercent": null,
+          "source": "synthetic-demo",
+          "lessons": []
+        }
+      ]
+    },
+    {
+      "id": "curriculum:synthetic:DEMO_USER_005:figma",
+      "programInstanceId": "programInstance:synthetic:DEMO_USER_005:figma",
+      "title": "Demo design practice curriculum",
+      "source": "synthetic-demo",
+      "sections": [
+        {
+          "id": "section:synthetic:DEMO_USER_005:figma:orientation",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_005:figma",
+          "order": 1,
+          "title": "Demo orientation",
+          "status": "COMPLETED",
+          "progressPercent": 100,
+          "source": "synthetic-demo",
+          "lessons": [
+            {
+              "id": "item:synthetic:DEMO_USER_005:figma:reading",
+              "sectionId": "section:synthetic:DEMO_USER_005:figma:orientation",
+              "order": 1,
+              "kind": "lesson",
+              "title": "Demo context reading exercise",
+              "status": "COMPLETED",
+              "progressPercent": 100,
+              "durationMinutes": 10,
+              "learningObject": { "kind": "course", "loId": "course:demo-v2-figma-systems-figma-basics", "relation": "related" },
+              "source": "synthetic-demo"
+            },
+            {
+              "id": "item:synthetic:DEMO_USER_005:figma:terms",
+              "sectionId": "section:synthetic:DEMO_USER_005:figma:orientation",
+              "order": 2,
+              "kind": "activity",
+              "title": "Demo terminology review",
+              "status": "COMPLETED",
+              "progressPercent": null,
+              "source": "synthetic-demo"
+            }
+          ]
+        },
+        {
+          "id": "section:synthetic:DEMO_USER_005:figma:practice",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_005:figma",
+          "order": 2,
+          "title": "Demo guided exercises",
+          "status": "IN_PROGRESS",
+          "progressPercent": 35,
+          "source": "synthetic-demo",
+          "lessons": [
+            {
+              "id": "item:synthetic:DEMO_USER_005:figma:scenario",
+              "sectionId": "section:synthetic:DEMO_USER_005:figma:practice",
+              "order": 1,
+              "kind": "activity",
+              "title": "Demo scenario walkthrough",
+              "status": "IN_PROGRESS",
+              "progressPercent": 20,
+              "source": "synthetic-demo"
+            },
+            {
+              "id": "item:synthetic:DEMO_USER_005:figma:explanation",
+              "sectionId": "section:synthetic:DEMO_USER_005:figma:practice",
+              "order": 2,
+              "kind": "activity",
+              "title": "Demo explanation exercise",
+              "status": "IN_PROGRESS",
+              "progressPercent": 70,
+              "durationMinutes": 15,
+              "source": "synthetic-demo"
+            }
+          ]
+        },
+        {
+          "id": "section:synthetic:DEMO_USER_005:figma:review",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_005:figma",
+          "order": 3,
+          "title": "Demo independent review",
+          "status": "NOT_STARTED",
+          "progressPercent": 0,
+          "source": "synthetic-demo",
+          "lessons": [
+            {
+              "id": "item:synthetic:DEMO_USER_005:figma:check",
+              "sectionId": "section:synthetic:DEMO_USER_005:figma:review",
+              "order": 1,
+              "kind": "activity",
+              "title": "Demo summary check",
+              "status": "NOT_STARTED",
+              "progressPercent": 0,
+              "source": "synthetic-demo"
+            }
+          ]
+        },
+        {
+          "id": "section:synthetic:DEMO_USER_005:figma:reflection",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_005:figma",
+          "order": 4,
+          "title": "Demo optional reflection",
+          "status": null,
+          "progressPercent": null,
+          "source": "synthetic-demo",
+          "lessons": []
+        }
+      ]
+    },
+    {
+      "id": "curriculum:synthetic:DEMO_USER_006:experience",
+      "programInstanceId": "programInstance:synthetic:DEMO_USER_006:experience",
+      "title": "Demo journey planning practice curriculum",
+      "source": "synthetic-demo",
+      "sections": [
+        {
+          "id": "section:synthetic:DEMO_USER_006:experience:orientation",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_006:experience",
+          "order": 1,
+          "title": "Demo orientation",
+          "status": "COMPLETED",
+          "progressPercent": 100,
+          "source": "synthetic-demo",
+          "lessons": [
+            {
+              "id": "item:synthetic:DEMO_USER_006:experience:reading",
+              "sectionId": "section:synthetic:DEMO_USER_006:experience:orientation",
+              "order": 1,
+              "kind": "lesson",
+              "title": "Demo context reading exercise",
+              "status": "COMPLETED",
+              "progressPercent": 100,
+              "durationMinutes": 10,
+              "learningObject": { "kind": "course", "loId": "course:demo-v2-experience-cloud-experience-cloud-overview", "relation": "related" },
+              "source": "synthetic-demo"
+            },
+            {
+              "id": "item:synthetic:DEMO_USER_006:experience:terms",
+              "sectionId": "section:synthetic:DEMO_USER_006:experience:orientation",
+              "order": 2,
+              "kind": "activity",
+              "title": "Demo terminology review",
+              "status": "COMPLETED",
+              "progressPercent": null,
+              "source": "synthetic-demo"
+            }
+          ]
+        },
+        {
+          "id": "section:synthetic:DEMO_USER_006:experience:practice",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_006:experience",
+          "order": 2,
+          "title": "Demo guided exercises",
+          "status": "IN_PROGRESS",
+          "progressPercent": 35,
+          "source": "synthetic-demo",
+          "lessons": [
+            {
+              "id": "item:synthetic:DEMO_USER_006:experience:scenario",
+              "sectionId": "section:synthetic:DEMO_USER_006:experience:practice",
+              "order": 1,
+              "kind": "activity",
+              "title": "Demo scenario walkthrough",
+              "status": "IN_PROGRESS",
+              "progressPercent": 20,
+              "source": "synthetic-demo"
+            },
+            {
+              "id": "item:synthetic:DEMO_USER_006:experience:explanation",
+              "sectionId": "section:synthetic:DEMO_USER_006:experience:practice",
+              "order": 2,
+              "kind": "activity",
+              "title": "Demo explanation exercise",
+              "status": "IN_PROGRESS",
+              "progressPercent": 70,
+              "durationMinutes": 15,
+              "source": "synthetic-demo"
+            }
+          ]
+        },
+        {
+          "id": "section:synthetic:DEMO_USER_006:experience:review",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_006:experience",
+          "order": 3,
+          "title": "Demo independent review",
+          "status": "NOT_STARTED",
+          "progressPercent": 0,
+          "source": "synthetic-demo",
+          "lessons": [
+            {
+              "id": "item:synthetic:DEMO_USER_006:experience:check",
+              "sectionId": "section:synthetic:DEMO_USER_006:experience:review",
+              "order": 1,
+              "kind": "activity",
+              "title": "Demo summary check",
+              "status": "NOT_STARTED",
+              "progressPercent": 0,
+              "source": "synthetic-demo"
+            }
+          ]
+        },
+        {
+          "id": "section:synthetic:DEMO_USER_006:experience:reflection",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_006:experience",
+          "order": 4,
+          "title": "Demo optional reflection",
+          "status": null,
+          "progressPercent": null,
+          "source": "synthetic-demo",
+          "lessons": []
+        }
+      ]
+    },
+    {
+      "id": "curriculum:synthetic:DEMO_USER_007:agile",
+      "programInstanceId": "programInstance:synthetic:DEMO_USER_007:agile",
+      "title": "Demo team delivery practice curriculum",
+      "source": "synthetic-demo",
+      "sections": [
+        {
+          "id": "section:synthetic:DEMO_USER_007:agile:orientation",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_007:agile",
+          "order": 1,
+          "title": "Demo orientation",
+          "status": "COMPLETED",
+          "progressPercent": 100,
+          "source": "synthetic-demo",
+          "lessons": [
+            {
+              "id": "item:synthetic:DEMO_USER_007:agile:reading",
+              "sectionId": "section:synthetic:DEMO_USER_007:agile:orientation",
+              "order": 1,
+              "kind": "lesson",
+              "title": "Demo context reading exercise",
+              "status": "COMPLETED",
+              "progressPercent": 100,
+              "durationMinutes": 10,
+              "learningObject": { "kind": "course", "loId": "course:demo-v2-agile-scrum-agile-values", "relation": "related" },
+              "source": "synthetic-demo"
+            },
+            {
+              "id": "item:synthetic:DEMO_USER_007:agile:terms",
+              "sectionId": "section:synthetic:DEMO_USER_007:agile:orientation",
+              "order": 2,
+              "kind": "activity",
+              "title": "Demo terminology review",
+              "status": "COMPLETED",
+              "progressPercent": null,
+              "source": "synthetic-demo"
+            }
+          ]
+        },
+        {
+          "id": "section:synthetic:DEMO_USER_007:agile:practice",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_007:agile",
+          "order": 2,
+          "title": "Demo guided exercises",
+          "status": "COMPLETED",
+          "progressPercent": 100,
+          "source": "synthetic-demo",
+          "lessons": [
+            {
+              "id": "item:synthetic:DEMO_USER_007:agile:scenario",
+              "sectionId": "section:synthetic:DEMO_USER_007:agile:practice",
+              "order": 1,
+              "kind": "activity",
+              "title": "Demo scenario walkthrough",
+              "status": "COMPLETED",
+              "progressPercent": 100,
+              "source": "synthetic-demo"
+            },
+            {
+              "id": "item:synthetic:DEMO_USER_007:agile:explanation",
+              "sectionId": "section:synthetic:DEMO_USER_007:agile:practice",
+              "order": 2,
+              "kind": "activity",
+              "title": "Demo explanation exercise",
+              "status": "COMPLETED",
+              "progressPercent": 100,
+              "durationMinutes": 15,
+              "source": "synthetic-demo"
+            }
+          ]
+        },
+        {
+          "id": "section:synthetic:DEMO_USER_007:agile:review",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_007:agile",
+          "order": 3,
+          "title": "Demo independent review",
+          "status": "COMPLETED",
+          "progressPercent": 100,
+          "source": "synthetic-demo",
+          "lessons": [
+            {
+              "id": "item:synthetic:DEMO_USER_007:agile:check",
+              "sectionId": "section:synthetic:DEMO_USER_007:agile:review",
+              "order": 1,
+              "kind": "activity",
+              "title": "Demo summary check",
+              "status": "COMPLETED",
+              "progressPercent": 100,
+              "source": "synthetic-demo"
+            }
+          ]
+        },
+        {
+          "id": "section:synthetic:DEMO_USER_007:agile:reflection",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_007:agile",
+          "order": 4,
+          "title": "Demo optional reflection",
+          "status": "COMPLETED",
+          "progressPercent": null,
+          "source": "synthetic-demo",
+          "lessons": []
+        }
+      ]
+    },
+    {
+      "id": "curriculum:synthetic:DEMO_USER_008:people",
+      "programInstanceId": "programInstance:synthetic:DEMO_USER_008:people",
+      "title": "Demo people operations practice curriculum",
+      "source": "synthetic-demo",
+      "sections": [
+        {
+          "id": "section:synthetic:DEMO_USER_008:people:orientation",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_008:people",
+          "order": 1,
+          "title": "Demo orientation",
+          "status": "COMPLETED",
+          "progressPercent": 100,
+          "source": "synthetic-demo",
+          "lessons": [
+            {
+              "id": "item:synthetic:DEMO_USER_008:people:reading",
+              "sectionId": "section:synthetic:DEMO_USER_008:people:orientation",
+              "order": 1,
+              "kind": "lesson",
+              "title": "Demo context reading exercise",
+              "status": "COMPLETED",
+              "progressPercent": 100,
+              "durationMinutes": 10,
+              "learningObject": { "kind": "course", "loId": "course:demo-v2-people-operations-hr-services", "relation": "related" },
+              "source": "synthetic-demo"
+            },
+            {
+              "id": "item:synthetic:DEMO_USER_008:people:terms",
+              "sectionId": "section:synthetic:DEMO_USER_008:people:orientation",
+              "order": 2,
+              "kind": "activity",
+              "title": "Demo terminology review",
+              "status": "COMPLETED",
+              "progressPercent": null,
+              "source": "synthetic-demo"
+            }
+          ]
+        },
+        {
+          "id": "section:synthetic:DEMO_USER_008:people:practice",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_008:people",
+          "order": 2,
+          "title": "Demo guided exercises",
+          "status": "IN_PROGRESS",
+          "progressPercent": 35,
+          "source": "synthetic-demo",
+          "lessons": [
+            {
+              "id": "item:synthetic:DEMO_USER_008:people:scenario",
+              "sectionId": "section:synthetic:DEMO_USER_008:people:practice",
+              "order": 1,
+              "kind": "activity",
+              "title": "Demo scenario walkthrough",
+              "status": "IN_PROGRESS",
+              "progressPercent": 20,
+              "source": "synthetic-demo"
+            },
+            {
+              "id": "item:synthetic:DEMO_USER_008:people:explanation",
+              "sectionId": "section:synthetic:DEMO_USER_008:people:practice",
+              "order": 2,
+              "kind": "activity",
+              "title": "Demo explanation exercise",
+              "status": "IN_PROGRESS",
+              "progressPercent": 70,
+              "durationMinutes": 15,
+              "source": "synthetic-demo"
+            }
+          ]
+        },
+        {
+          "id": "section:synthetic:DEMO_USER_008:people:review",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_008:people",
+          "order": 3,
+          "title": "Demo independent review",
+          "status": "NOT_STARTED",
+          "progressPercent": 0,
+          "source": "synthetic-demo",
+          "lessons": [
+            {
+              "id": "item:synthetic:DEMO_USER_008:people:check",
+              "sectionId": "section:synthetic:DEMO_USER_008:people:review",
+              "order": 1,
+              "kind": "activity",
+              "title": "Demo summary check",
+              "status": "NOT_STARTED",
+              "progressPercent": 0,
+              "source": "synthetic-demo"
+            }
+          ]
+        },
+        {
+          "id": "section:synthetic:DEMO_USER_008:people:reflection",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_008:people",
+          "order": 4,
+          "title": "Demo optional reflection",
+          "description": "Fictional child-detail coverage is explicitly unavailable for this section.",
+          "status": null,
+          "progressPercent": null,
+          "source": "synthetic-demo",
+          "lessons": null
+        }
+      ]
+    },
+    {
+      "id": "curriculum:synthetic:DEMO_USER_009:cloud",
+      "programInstanceId": "programInstance:synthetic:DEMO_USER_009:cloud",
+      "title": "Demo infrastructure practice curriculum",
+      "source": "synthetic-demo",
+      "sections": [
+        {
+          "id": "section:synthetic:DEMO_USER_009:cloud:orientation",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_009:cloud",
+          "order": 1,
+          "title": "Demo orientation",
+          "status": "COMPLETED",
+          "progressPercent": 100,
+          "source": "synthetic-demo",
+          "lessons": [
+            {
+              "id": "item:synthetic:DEMO_USER_009:cloud:reading",
+              "sectionId": "section:synthetic:DEMO_USER_009:cloud:orientation",
+              "order": 1,
+              "kind": "lesson",
+              "title": "Demo context reading exercise",
+              "status": "COMPLETED",
+              "progressPercent": 100,
+              "durationMinutes": 10,
+              "learningObject": { "kind": "course", "loId": "course:demo-v2-cloud-devops-cloud-basics", "relation": "related" },
+              "source": "synthetic-demo"
+            },
+            {
+              "id": "item:synthetic:DEMO_USER_009:cloud:terms",
+              "sectionId": "section:synthetic:DEMO_USER_009:cloud:orientation",
+              "order": 2,
+              "kind": "activity",
+              "title": "Demo terminology review",
+              "status": "COMPLETED",
+              "progressPercent": null,
+              "source": "synthetic-demo"
+            }
+          ]
+        },
+        {
+          "id": "section:synthetic:DEMO_USER_009:cloud:practice",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_009:cloud",
+          "order": 2,
+          "title": "Demo guided exercises",
+          "status": "IN_PROGRESS",
+          "progressPercent": 35,
+          "source": "synthetic-demo",
+          "lessons": [
+            {
+              "id": "item:synthetic:DEMO_USER_009:cloud:scenario",
+              "sectionId": "section:synthetic:DEMO_USER_009:cloud:practice",
+              "order": 1,
+              "kind": "activity",
+              "title": "Demo scenario walkthrough",
+              "status": "IN_PROGRESS",
+              "progressPercent": 20,
+              "source": "synthetic-demo"
+            },
+            {
+              "id": "item:synthetic:DEMO_USER_009:cloud:explanation",
+              "sectionId": "section:synthetic:DEMO_USER_009:cloud:practice",
+              "order": 2,
+              "kind": "activity",
+              "title": "Demo explanation exercise",
+              "status": "IN_PROGRESS",
+              "progressPercent": 70,
+              "durationMinutes": 15,
+              "source": "synthetic-demo"
+            }
+          ]
+        },
+        {
+          "id": "section:synthetic:DEMO_USER_009:cloud:review",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_009:cloud",
+          "order": 3,
+          "title": "Demo independent review",
+          "status": "NOT_STARTED",
+          "progressPercent": 0,
+          "source": "synthetic-demo",
+          "lessons": [
+            {
+              "id": "item:synthetic:DEMO_USER_009:cloud:check",
+              "sectionId": "section:synthetic:DEMO_USER_009:cloud:review",
+              "order": 1,
+              "kind": "activity",
+              "title": "Demo summary check",
+              "status": "NOT_STARTED",
+              "progressPercent": 0,
+              "source": "synthetic-demo"
+            }
+          ]
+        },
+        {
+          "id": "section:synthetic:DEMO_USER_009:cloud:reflection",
+          "curriculumId": "curriculum:synthetic:DEMO_USER_009:cloud",
+          "order": 4,
+          "title": "Demo optional reflection",
+          "status": null,
+          "progressPercent": null,
+          "source": "synthetic-demo",
+          "lessons": []
+        }
+      ]
+    }
+  ]
+}
