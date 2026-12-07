@@ -59,7 +59,7 @@ function selection (value, feature = false) {
 /** Trusted server-side inputs only. Provenance identifies the source, not a public authorization mechanism. */
 function validateBlockSources (value, context) {
   if (value === undefined) return null
-  fields(value, ['schemaVersion', 'demoOnly', 'source', 'learnerId'], ['feature', 'recommendations', 'learningProgramId'])
+  fields(value, ['schemaVersion', 'demoOnly', 'source', 'learnerId'], ['feature', 'recommendations', 'learningProgramId', 'curriculum'])
   check(value.schemaVersion === 1 && value.demoOnly === true &&
     ['approved-selection', 'controlled-integration-test'].includes(value.source) &&
     value.learnerId === context.learner.id, 'Selections must identify the selected synthetic learner and explicit source.')
@@ -71,6 +71,10 @@ function validateBlockSources (value, context) {
       'Explicit recommendations cannot duplicate IDs.')
   }
   if (Object.hasOwn(value, 'learningProgramId')) reference(value.learningProgramId, 'learningProgram')
+  if (Object.hasOwn(value, 'curriculum')) {
+    fields(value.curriculum, ['dataset', 'learnerContexts'], ['selection'])
+    array(value.curriculum.learnerContexts)
+  }
   return value
 }
 

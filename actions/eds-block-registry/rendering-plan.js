@@ -6,6 +6,7 @@ This file is licensed to you under the Apache License, Version 2.0.
 const registry = require('./registry')
 const { validateBlockPlan, EdsPlanValidationError, MAX_BLOCK_INSTANCES } = require('../eds-block-planner/validation')
 const { LEARNING_BLOCKS, PERSONALIZED_HERO } = require('../shared/learning-blocks')
+const { COURSE_OUTLINE } = require('../shared/course-outline')
 
 function requirePlan (condition, message) {
   if (!condition) throw new EdsPlanValidationError(message)
@@ -21,7 +22,7 @@ function validateRenderingPlan (plan) {
     Reflect.ownKeys(plan.blocks).length === plan.blocks.length + 1 &&
     [...plan.blocks].every((name, index) => Object.hasOwn(plan.blocks, index) && typeof name === 'string'),
   'A rendering plan requires schemaVersion 1 and a dense name array.')
-  if (!plan.blocks.some(name => LEARNING_BLOCKS.includes(name) || name === PERSONALIZED_HERO)) return validateBlockPlan(JSON.stringify(plan))
+  if (!plan.blocks.some(name => LEARNING_BLOCKS.includes(name) || name === PERSONALIZED_HERO || name === COURSE_OUTLINE)) return validateBlockPlan(JSON.stringify(plan))
   requirePlan(plan.blocks.length > 0 && plan.blocks.length <= MAX_BLOCK_INSTANCES,
     `Rendering plans require 1 to ${MAX_BLOCK_INSTANCES} instances.`)
   const renderable = new Map(registry.getRenderableBlocks().map(block => [block.name, block]))

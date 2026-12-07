@@ -2,6 +2,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const { LEARNING_BLOCKS, PERSONALIZED_HERO } = require('../actions/shared/learning-blocks')
+const { COURSE_OUTLINE } = require('../actions/shared/course-outline')
 const {
   getBlockRegistry, getBlockByName, getPlannerEligibleBlocks, validateBlockRegistry
 } = require('../actions/eds-block-registry/registry')
@@ -19,7 +20,7 @@ const excluded = [
 describe('EXL EDS block registry', () => {
   it('returns the complete validated inventory in stable name order without duplicates', () => {
     const registry = getBlockRegistry()
-    expect(registry.map(block => block.name)).toEqual(names)
+    expect(registry.map(block => block.name)).toEqual([...names, COURSE_OUTLINE])
     expect(new Set(registry.map(block => block.name)).size).toBe(registry.length)
     expect(() => validateBlockRegistry(registry)).not.toThrow()
     expect(getBlockRegistry()).toEqual(registry)

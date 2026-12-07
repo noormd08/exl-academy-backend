@@ -4,6 +4,7 @@ This file is licensed to you under the Apache License, Version 2.0.
 */
 
 const { LEARNING_BLOCKS, HEADINGS, PERSONALIZED_HERO } = require('../shared/learning-blocks')
+const { COURSE_OUTLINE } = require('../shared/course-outline')
 
 const REQUIREMENTS = {
   'learning-spotlight': 'An explicit approved feature selection and exact course/program catalog reference; no implicit selection source.',
@@ -100,4 +101,38 @@ const HERO_DESCRIPTOR = {
   }
 }
 
-module.exports = { LEARNING_DESCRIPTORS, HERO_DESCRIPTOR }
+const OUTLINE_DESCRIPTOR = {
+  name: COURSE_OUTLINE,
+  category: 'personalized',
+  description: 'Internal source-bound synthetic course outline with explicit curriculum hierarchy and truthful non-ready previews.',
+  plannerEligible: false,
+  eligibilityReason: 'Backend-only rendering contract; Gemini and live My Hub activation require a separately approved frontend integration.',
+  repeatable: false,
+  renderingMode: 'backend-only',
+  dataRequirements: [
+    'Phase 27 validated selected context, explicit curriculum dataset/reference contexts and optional trusted exact instance/enrollment selection.',
+    'Canonical learner/program binding, supplied per-level status/progress/order; no cohort, curriculum, media or navigation inference.'
+  ],
+  domContract: {
+    rows: 'One H2 header, followed by source-ordered H3 section and H4 lesson/activity rows; non-ready previews have header only.',
+    cells: 'Exactly four direct DIV cells on every row: content, named P/STRONG facts, explicit child-ID list, approved action.',
+    behavior: 'Backend raw contract only; frontend parser, decorator, CSS and accordion are not implemented.',
+    variations: []
+  },
+  authoringContractStatus: 'backend-owned',
+  renderingReadiness: {
+    frontend: 'not-implemented',
+    runtimeDataContract: 'implemented',
+    dataHandler: 'implemented',
+    htmlRenderer: 'implemented',
+    implementationPaths: {
+      dataHandler: 'actions/eds-block-orchestrator/course-outline.js',
+      jsonPopulator: 'actions/eds-block-populator/course-outline.js',
+      htmlRenderer: 'actions/eds-html-renderer/learning-renderers.js'
+    },
+    missing: ['Frontend strict parser, EDS decorator and stylesheet require Phase 29 approval.']
+  },
+  sourcePaths: { directory: null, javascript: null, css: null, authoringDefinition: null }
+}
+
+module.exports = { LEARNING_DESCRIPTORS, HERO_DESCRIPTOR, OUTLINE_DESCRIPTOR }

@@ -5,6 +5,7 @@ This file is licensed to you under the Apache License, Version 2.0.
 
 const { validatePopulatedBlocks } = require('../eds-block-populator/validation')
 const { LEARNING_BLOCKS, PERSONALIZED_HERO, internalUrl, LearningBlockError } = require('../shared/learning-blocks')
+const { COURSE_OUTLINE } = require('../shared/course-outline')
 
 class EdsHtmlRenderError extends Error {
   constructor (message, code = 'EDS_HTML_INVALID') {
@@ -53,6 +54,7 @@ function parseSection (html, blockName) {
   const root = { tag: 'root', className: null, children: [] }
   const stack = [root]
   const learning = LEARNING_BLOCKS.includes(blockName) || blockName === PERSONALIZED_HERO
+  const outline = blockName === COURSE_OUTLINE
   let offset = 0
   while (offset < html.length) {
     if (html[offset] === '<') {
@@ -60,14 +62,16 @@ function parseSection (html, blockName) {
       requireHtml(end !== -1, 'Rendered HTML contains an incomplete tag.')
       const token = html.slice(offset, end + 1)
       requireHtml(blockName === PERSONALIZED_HERO || !/^<\/?h1>$/.test(token), 'H1 is permitted only in the dedicated personalized Hero.')
-      const closing = token.match(learning ? /^<\/(div|h1|h2|h3|p|strong|ul|li|picture|a)>$/ : /^<\/(div|h2|h3|p|strong)>$/)
+      const closing = token.match(outline ? /^<\/(div|h2|h3|h4|p|strong|ul|li|a)>$/
+        : learning ? /^<\/(div|h1|h2|h3|p|strong|ul|li|picture|a)>$/ : /^<\/(div|h2|h3|p|strong)>$/)
       if (closing) {
         requireHtml(stack.length > 1 && stack[stack.length - 1].tag === closing[1], 'Rendered HTML has invalid closing-tag nesting.')
         stack.pop()
       } else {
-        const plain = token.match(learning ? /^<(div|h1|h2|h3|p|strong|ul|li|picture)>$/ : /^<(div|h2|h3|p|strong)>$/)
+        const plain = token.match(outline ? /^<(div|h2|h3|h4|p|strong|ul|li)>$/
+          : learning ? /^<(div|h1|h2|h3|p|strong|ul|li|picture)>$/ : /^<(div|h2|h3|p|strong)>$/)
         const block = token === `<div class="${blockName}">`
-        const link = learning && token.match(/^<a href="([^"]*)">$/)
+        const link = (learning || outline) && token.match(/^<a href="([^"]*)">$/)
         const image = learning && token.match(/^<img src="([^"]*)" alt="([^"]*)">$/)
         requireHtml(plain || block || link || image, 'Rendered HTML contains an unsupported tag, class or attribute.')
         const node = {
@@ -79,7 +83,7 @@ function parseSection (html, blockName) {
         if (image) node.attributes = { src: decodedAttribute(image[1], true), alt: decodedAttribute(image[2], null) }
         stack[stack.length - 1].children.push(node)
         if (!image) stack.push(node)
-        requireHtml(stack.length <= (learning ? 8 : 7), 'Rendered HTML exceeds the raw EDS template depth.')
+        requireHtml(stack.length <= (learning || outline ? 8 : 7), 'Rendered HTML exceeds the raw EDS template depth.')
       }
       offset = end + 1
     } else {
@@ -167,6 +171,10 @@ function learningContent (nodes, contents) {
       const attributes = picture.children[0].attributes
       requireHtml(attributes && attributes.src === item.src && attributes.alt === item.alt &&
         Object.keys(attributes).length === 2, 'Image attributes must preserve their approved source.')
+    } else if (item.type === 'id-list') {
+      const list = nodes[index++]
+      element(list, 'ul', item.entries.length)
+      item.entries.forEach((entry, offset) => textElement(list.children[offset], 'li', entry.id))
     } else if (item.type === 'link') {
       const paragraph = nodes[index++]
       element(paragraph, 'p', 1)
@@ -182,7 +190,7 @@ function validateSectionHtml (html, source) {
   const section = parseSection(html, source.block)
   element(section, 'div', 1)
   const block = section.children[0]
-  if (LEARNING_BLOCKS.includes(source.block) || source.block === PERSONALIZED_HERO) {
+  if (LEARNING_BLOCKS.includes(source.block) || source.block === PERSONALIZED_HERO || source.block === COURSE_OUTLINE) {
     element(block, 'div', source.blockJson.rows.length, source.block)
     source.blockJson.rows.forEach((row, rowIndex) => {
       element(block.children[rowIndex], 'div', row.cells.length)

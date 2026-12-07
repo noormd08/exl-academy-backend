@@ -101,6 +101,16 @@ function validateHandlerResult (block, result, context, blockSources) {
   const fields = result.status === 'ready' ? ['data', 'status'] : ['data', 'reason', 'status']
   requireEqual(Object.keys(result).sort(), fields, code, 'Handler result has missing or unsupported fields.')
   requireData(result.data !== undefined, code, 'Handler data is required.')
+  if (block === require('../shared/course-outline').COURSE_OUTLINE) {
+    const { LearningBlockError } = require('../shared/learning-blocks')
+    try {
+      require('./course-outline').validateCourseOutlineResult(result, context, blockSources)
+    } catch (error) {
+      if (!(error instanceof LearningBlockError)) throw error
+      throw new EdsBlockDataError(code, error.message)
+    }
+    return
+  }
   if (result.status !== 'ready') {
     requireData(typeof result.reason === 'string' && /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/.test(result.reason),
       code, 'Empty or blocked results require a machine-readable reason.')

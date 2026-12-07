@@ -5,6 +5,8 @@ This file is licensed to you under the Apache License, Version 2.0.
 
 const { escapeHtmlText, displayFactValue } = require('./escape')
 const { PERSONALIZED_HERO } = require('../shared/learning-blocks')
+const { COURSE_OUTLINE } = require('../shared/course-outline')
+const { readCourseOutlineJson } = require('../eds-block-populator/course-outline-validation')
 
 function renderLearningContent (items) {
   return items.map(item => {
@@ -18,6 +20,9 @@ function renderLearningContent (items) {
     if (item.type === 'list') {
       return item.entries.length
         ? `<ul>${item.entries.map(entry => `<li>${escapeHtmlText(entry.text)}</li>`).join('')}</ul>` : ''
+    }
+    if (item.type === 'id-list') {
+      return `<ul>${item.entries.map(entry => `<li>${escapeHtmlText(entry.id)}</li>`).join('')}</ul>`
     }
     if (item.type === 'image') {
       return `<picture><img src="${escapeHtmlText(item.src)}" alt="${escapeHtmlText(item.alt)}"></picture>`
@@ -42,6 +47,10 @@ function renderSkillsDevelopmentBlock (json) { return renderLearningBlock('skill
 function renderExploreCategoriesBlock (json) { return renderLearningBlock('explore-categories', json) }
 function renderAchievementsBlock (json) { return renderLearningBlock('achievements', json) }
 function renderPersonalizedHeroBlock (json) { return renderLearningBlock(PERSONALIZED_HERO, json) }
+function renderCourseOutlineBlock (json) {
+  readCourseOutlineJson(json)
+  return renderLearningBlock(COURSE_OUTLINE, json)
+}
 
 const LEARNING_RENDERERS = Object.freeze({
   'learning-spotlight': renderLearningSpotlightBlock,
@@ -57,5 +66,5 @@ const LEARNING_RENDERERS = Object.freeze({
 module.exports = {
   renderLearningSpotlightBlock, renderLearningStatsBlock, renderContinueLearningBlock,
   renderRecommendedLearningBlock, renderLearningPathBlock, renderSkillsDevelopmentBlock,
-  renderExploreCategoriesBlock, renderAchievementsBlock, renderPersonalizedHeroBlock, LEARNING_RENDERERS
+  renderExploreCategoriesBlock, renderAchievementsBlock, renderPersonalizedHeroBlock, renderCourseOutlineBlock, LEARNING_RENDERERS
 }

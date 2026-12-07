@@ -5,6 +5,8 @@ This file is licensed to you under the Apache License, Version 2.0.
 
 const learning = require('./learning-populators')
 const { PERSONALIZED_HERO } = require('../shared/learning-blocks')
+const { COURSE_OUTLINE } = require('../shared/course-outline')
+const { populateCourseOutlineBlock } = require('./course-outline')
 const SUMMARY_GROUPS = Object.freeze([
   Object.freeze({ field: 'courses', heading: 'Course activity' }),
   Object.freeze({ field: 'learningPrograms', heading: 'Learning-program activity' }),
@@ -76,7 +78,8 @@ const POPULATORS = Object.freeze({
   columns: populateColumnsBlock,
   hero: populateHeroBlock,
   ...learning.LEARNING_POPULATORS,
-  [PERSONALIZED_HERO]: learning.populatePersonalizedHeroBlock
+  [PERSONALIZED_HERO]: learning.populatePersonalizedHeroBlock,
+  [COURSE_OUTLINE]: populateCourseOutlineBlock
 })
 
 function getBlockPopulators () {
@@ -85,5 +88,5 @@ function getBlockPopulators () {
 
 module.exports = {
   populateCardsBlock, populateColumnsBlock, populateHeroBlock, getBlockPopulators,
-  SUMMARY_GROUPS, SUMMARY_LABELS, CARD_LABELS, ...learning
+  SUMMARY_GROUPS, SUMMARY_LABELS, CARD_LABELS, ...learning, populateCourseOutlineBlock
 }

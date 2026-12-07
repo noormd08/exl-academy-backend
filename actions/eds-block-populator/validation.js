@@ -12,6 +12,8 @@ const {
   validateLearningData, validatePersonalizedHeroData
 } = require('../shared/learning-blocks')
 const { readLearningJson } = require('./learning-validation')
+const { COURSE_OUTLINE, validateCourseOutlineData } = require('../shared/course-outline')
+const { readCourseOutlineJson } = require('./course-outline-validation')
 
 class EdsBlockJsonError extends Error {
   constructor (message, code = 'EDS_BLOCK_JSON_INVALID') {
@@ -138,6 +140,13 @@ function validateBlockData (blockData) {
   for (const section of blockData.sections) {
     requireJson(['ready', 'empty', 'blocked'].includes(section.status), 'Invalid semantic section status.')
     fields(section, ['block', 'status', 'data'], section.status === 'ready' ? [] : ['reason'], 'Semantic section')
+    if (section.block === COURSE_OUTLINE) {
+      requireJson(section.status === 'ready' ||
+        (section.status === 'blocked' && section.reason === 'curriculum_source_unavailable' && section.data === null),
+      'Outline source states require a valid internal preview or an absent-source omission.')
+      if (section.status === 'ready') learningCheck(() => validateCourseOutlineData(section.data))
+      continue
+    }
     requireJson(section.block !== PERSONALIZED_HERO || section.status === 'ready', 'The mandatory Hero must remain renderable, including with zero cards.')
     if (section.status === 'blocked') {
       reason(section.reason)
@@ -254,7 +263,10 @@ function validatePopulatedEdsJson (output, blockData) {
       equal(section.reason, source.reason, 'Empty/blocked reasons must be preserved.')
     }
     if (blocked) continue
-    if (LEARNING_BLOCKS.includes(source.block) || source.block === PERSONALIZED_HERO) {
+    if (source.block === COURSE_OUTLINE) {
+      equal(learningCheck(() => readCourseOutlineJson(section.blockJson)), source.data,
+        'Populated outline must preserve the exact source projection.')
+    } else if (LEARNING_BLOCKS.includes(source.block) || source.block === PERSONALIZED_HERO) {
       if (source.status === 'empty') {
         fields(section.blockJson, ['rows'])
         array(section.blockJson.rows, 'Empty learning rows', 0)
@@ -286,6 +298,13 @@ function validatePopulatedBlocks (output) {
     fields(section, ['block', 'status', ...(blocked ? ['reason'] : ['blockJson'])],
       section.status === 'empty' ? ['reason'] : [], 'Populated section')
     requireJson(section.block !== PERSONALIZED_HERO || section.status === 'ready', 'The mandatory Hero cannot be omitted.')
+    if (section.block === COURSE_OUTLINE) {
+      requireJson(section.status === 'ready' ||
+        (section.status === 'blocked' && section.reason === 'curriculum_source_unavailable'),
+      'Outline requires a preview or explicit absent-source omission.')
+      if (section.status === 'ready') learningCheck(() => readCourseOutlineJson(section.blockJson))
+      continue
+    }
     if (section.status !== 'ready') reason(section.reason)
     if (blocked) continue
     if (section.status === 'empty') {
