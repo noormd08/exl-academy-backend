@@ -599,7 +599,7 @@ test behavior remain unchanged.
 ## Backend-owned Hero and one-plus-five page integration (Phase 25)
 
 The [Hero contract](docs/exl-academy-personalized-hero-contract.md) and
-[integration report](../exl-academy/docs/exl-academy-phase25-hero-integration.md)
+[demo handover](../exl-academy/docs/exl-academy-demo-handover.md)
 document the current synthetic My Hub contract. The backend inserts one distinct
 `personalized-hero-carousel` first through the existing semantic/JSON/escaped-HTML
 pipeline. It is renderable, non-repeatable and never planner-eligible.

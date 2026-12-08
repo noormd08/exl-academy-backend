@@ -43,7 +43,7 @@ Read the complete committed
 [wireframes](../../exl-academy/docs/exl-academy-my-hub-wireframes.md),
 [block roadmap](../../exl-academy/docs/exl-academy-my-hub-block-roadmap.md),
 [Hero frontend contract](../../exl-academy/docs/exl-academy-personalized-hero-frontend-contract.md),
-[Phase 25 report](../../exl-academy/docs/exl-academy-phase25-hero-integration.md),
+[demo handover](../../exl-academy/docs/exl-academy-demo-handover.md),
 [Hero backend contract](exl-academy-personalized-hero-contract.md),
 [Phase 17 integration guide](exl-academy-backend-block-integration.md) and
 [personalization guide](exl-academy-gemini-personalization.md).

@@ -3,7 +3,7 @@
 Phase 25 coordinates this contract with the
 [frontend contract](../../exl-academy/docs/exl-academy-personalized-hero-frontend-contract.md).
 Validation results and remaining acceptance limits belong in the
-[integration report](../../exl-academy/docs/exl-academy-phase25-hero-integration.md).
+[demo handover](../../exl-academy/docs/exl-academy-demo-handover.md).
 
 ## Ownership and compatibility
 
