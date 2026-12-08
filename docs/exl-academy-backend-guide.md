@@ -1410,7 +1410,7 @@ Only these six backend files are added:
 | [Dataset](../mocks/curriculum-program-instances.mock.json) | Explicit fictional instance/hierarchy/activity records |
 | [Validators](../actions/mock-curriculum/validation.js) | Pure closed schema, status, catalog and relationship verification |
 | [Projection](../actions/mock-curriculum/service.js) | Pure exact learner/instance selection and version-1 logical output |
-| [Focused tests](../test/mock-curriculum.test.js) | Invalid/valid source, bindings, all-ten matrix, null/ordering/determinism tests |
+| [Focused tests](../test/poc.test.js) | Invalid/valid source, bindings, all-ten matrix, null/ordering/determinism tests |
 | This document | Source ownership, schema, assignments and preservation |
 | [Projection document](exl-academy-backend-guide.md#source-exl-academy-synthetic-curriculum-projection) | Exact functions/input/output/errors/results and future consumption |
 
@@ -1693,7 +1693,7 @@ calls, fixtures or reference contexts.
 <a id="source-exl-academy-synthetic-curriculum-projection-7-executed-validation-and-test-coverage"></a>
 ### 7. Executed validation and test coverage
 
-[mock-curriculum.test.js](../test/mock-curriculum.test.js) adds **137 cases**, covering:
+The curriculum section of [the POC suite](../test/poc.test.js) added **137 cases**, covering:
 
 - Closed fields/types/provenance, missing/unknown values, dense arrays/getter rejection,
   stable IDs and parent/order uniqueness.
@@ -1720,17 +1720,17 @@ calls, fixtures or reference contexts.
 | New source/catalog/all-ten projection smoke | Passed: 9/9/36/45 and all 18 explicit catalog references |
 
 The final runner included all existing executable suites, including
-[learner context](../test/learner-context.test.js),
-[mock context](../test/mock-learner-context.test.js),
-[context API](../test/mock-learner-context-api.test.js),
-[catalog](../test/mock-catalog.test.js),
-[activity/program progress](../test/mock-learner-activity.test.js),
-[Hero](../test/personalized-hero.test.js),
-[learning integration](../test/learning-block-integration.test.js) and the original
+[learner context](../test/poc.test.js),
+[mock context](../test/poc.test.js),
+[context API](../test/poc.test.js),
+[catalog](../test/poc.test.js),
+[activity/program progress](../test/poc.test.js),
+[Hero](../test/poc.test.js),
+[learning integration](../test/poc.test.js) and the original
 planner/populator/rendering/API regressions.
 
 The seven unchanged
-[legacy listener cases](../test/current-learner-server.test.js)
+[legacy listener cases](../test/poc.test.js)
 previously hit sandbox loopback-listener denial. They were not executed, modified,
 skipped in source or claimed passed in Phase 27. The executable count is not a full
 listener-inclusive success claim. No other pre-existing or new regression failure.

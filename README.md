@@ -264,8 +264,8 @@ uses no network, credentials, random numbers or generation timestamps.
 ```sh
 npm run generate:mock-catalog
 npm run check:mock-catalog
-./node_modules/.bin/jest --runInBand --runTestsByPath \
-  test/mock-catalog.test.js test/mock-learner-context-api.test.js test/mock-learner-page.test.js
+./node_modules/.bin/jest --runInBand --runTestsByPath test/poc.test.js \
+  --testNamePattern='mock-catalog\.test\.js|mock-learner-context-api\.test\.js|mock-learner-page\.test\.js'
 ```
 
 Regeneration requires the unchanged original import and always writes the separate
@@ -468,8 +468,8 @@ no random source or current-clock generation, and no credentials/network.
 ```sh
 npm run generate:mock-activity
 npm run check:mock-activity
-./node_modules/.bin/jest --runInBand --runTestsByPath \
-  test/mock-learner-activity.test.js test/mock-learner-context-api.test.js test/mock-learner-page.test.js
+./node_modules/.bin/jest --runInBand --runTestsByPath test/poc.test.js \
+  --testNamePattern='mock-learner-activity\.test\.js|mock-learner-context-api\.test\.js|mock-learner-page\.test\.js'
 ```
 
 The check-only mode validates references/chronology/evidence and compares fixture bytes
@@ -528,8 +528,8 @@ for catalog-reference tests when the local file is missing; malformed/unreadable
 catalogs are not skipped.
 
 ```sh
-./node_modules/.bin/jest --runInBand --runTestsByPath \
-  test/mock-learner-context.test.js test/learner-mocks.test.js
+./node_modules/.bin/jest --runInBand --runTestsByPath test/poc.test.js \
+  --testNamePattern='mock-learner-context\.test\.js|learner-mocks\.test\.js'
 ```
 
 ## Local mock learner-context API (Phase 4)
@@ -591,9 +591,8 @@ not require the ignored local catalog. Phase 2 fixture-validation and missing-ca
 test behavior remain unchanged.
 
 ```sh
-./node_modules/.bin/jest --runInBand --runTestsByPath \
-  test/mock-learner-context-api.test.js test/mock-learner-context.test.js \
-  test/learner-mocks.test.js test/mock-for-you.test.js test/compose-plan.test.js
+./node_modules/.bin/jest --runInBand --runTestsByPath test/poc.test.js \
+  --testNamePattern='mock-learner-context-api\.test\.js|mock-learner-context\.test\.js|learner-mocks\.test\.js|mock-for-you\.test\.js|compose-plan\.test\.js'
 ```
 
 ## Backend-owned Hero and one-plus-five page integration (Phase 25)
@@ -678,6 +677,9 @@ this Phase 17 extension applies; their original three-block data/output behavior
 
 ## EDS block registry (Phase 5)
 
+[The current EDS block reference](./docs/eds-block-reference.md) summarizes
+the registry, runtime planner projection and current My Hub composition.
+
 [The registry](./actions/eds-block-registry/registry.js) is the backend inventory of
 verified existing EXL block capabilities for future composition. It is a pure module:
 no filesystem, environment, ALM, Gemini, learner-fixture or catalog dependencies.
@@ -749,7 +751,7 @@ and validate the missing data/rendering contracts separately. No Gemini planning
 rendering is implemented by this phase.
 
 ```sh
-./node_modules/.bin/jest --runInBand --runTestsByPath test/eds-block-registry.test.js
+./node_modules/.bin/jest --runInBand --runTestsByPath test/poc.test.js --testNamePattern='eds-block-registry\.test\.js'
 ```
 
 ## Gemini EDS block planner (Phase 6)
@@ -818,8 +820,8 @@ checks. No live credentials, external requests, ALM access or HTTP listener are
 needed, and no live-model verification is implied.
 
 ```sh
-./node_modules/.bin/jest --runInBand --runTestsByPath \
-  test/eds-block-planner.test.js test/eds-block-plan-validation.test.js
+./node_modules/.bin/jest --runInBand --runTestsByPath test/poc.test.js \
+  --testNamePattern='eds-block-planner\.test\.js|eds-block-plan-validation\.test\.js'
 ```
 
 ## Semantic block data orchestration (Phase 7)
@@ -901,7 +903,7 @@ population while retaining every empty/blocked occurrence; Phase 9 separately re
 raw EDS HTML and records explicit omissions. Neither service is wired into an endpoint.
 
 ```sh
-./node_modules/.bin/jest --runInBand --runTestsByPath test/eds-block-orchestrator.test.js
+./node_modules/.bin/jest --runInBand --runTestsByPath test/poc.test.js --testNamePattern='eds-block-orchestrator\.test\.js'
 ```
 
 ## Block-specific EDS JSON population (Phase 8)
@@ -964,7 +966,7 @@ JS/CSS/authoring definitions are unchanged. Rendering and omission policy are ha
 only by the separate Phase 9 service below.
 
 ```sh
-./node_modules/.bin/jest --runInBand --runTestsByPath test/eds-block-populator.test.js
+./node_modules/.bin/jest --runInBand --runTestsByPath test/poc.test.js --testNamePattern='eds-block-populator\.test\.js'
 ```
 
 ## JSON-to-raw-EDS HTML rendering (Phase 9)
@@ -1033,7 +1035,7 @@ The separate Phase 10 integration below parses/validates the response, uses exis
 EDS registration and preloaded local decorators, and retains global shell ownership.
 
 ```sh
-./node_modules/.bin/jest --runInBand --runTestsByPath test/eds-html-renderer.test.js
+./node_modules/.bin/jest --runInBand --runTestsByPath test/poc.test.js --testNamePattern='eds-html-renderer\.test\.js'
 ```
 
 ## Local personalized EDS page integration (Phase 10)
@@ -1156,7 +1158,7 @@ silently added to existing EDS content contracts.
 Focused tests run without credentials or listeners:
 
 ```sh
-./node_modules/.bin/jest --runInBand --runTestsByPath test/mock-learner-page.test.js
+./node_modules/.bin/jest --runInBand --runTestsByPath test/poc.test.js --testNamePattern='mock-learner-page\.test\.js'
 # In the frontend repository:
 npm test
 ```
