@@ -598,8 +598,8 @@ test behavior remain unchanged.
 
 ## Backend-owned Hero and one-plus-five page integration (Phase 25)
 
-The [Hero contract](docs/exl-academy-personalized-hero-contract.md) and
-[demo handover](../exl-academy/docs/exl-academy-demo-handover.md)
+The [Hero contract](docs/exl-academy-backend-guide.md#source-exl-academy-personalized-hero-contract) and
+[demo handover](../exl-academy/docs/exl-academy-demo-handover.md#source-exl-academy-demo-handover)
 document the current synthetic My Hub contract. The backend inserts one distinct
 `personalized-hero-carousel` first through the existing semantic/JSON/escaped-HTML
 pipeline. It is renderable, non-repeatable and never planner-eligible.
@@ -628,7 +628,7 @@ new ALM/provider source, Course Outline/Gallery/Discovery or Phase26 is included
 
 ## Dynamic Gemini block personalization (Phase 18 history)
 
-The [personalization guide](docs/exl-academy-gemini-personalization.md) supersedes the
+The [personalization guide](docs/exl-academy-backend-guide.md#source-exl-academy-gemini-personalization) supersedes the
 historical three-candidate planner policy below. All eleven implemented names are
 statically approved, but each request sends Gemini only blocks whose existing backend
 handlers validate as ready for that learner. Spotlight and Recommendations remain
@@ -644,7 +644,7 @@ contracts are preserved. No feature/recommendation engine or public selection AP
 
 ## Backend integration for new learning blocks (Phase 17 history)
 
-The [integration guide](docs/exl-academy-backend-block-integration.md) maps all eight
+The [integration guide](docs/exl-academy-backend-guide.md#source-exl-academy-backend-block-integration) maps all eight
 Phase 16 blocks to the existing selected context, semantic handlers, validated JSON,
 four-cell raw EDS rendering and strict frontend parsing. No fixture, Phase 15 calculation,
 planner instruction/schema, live ALM route or six-instance policy changes.

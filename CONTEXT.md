@@ -97,7 +97,7 @@ blocked; ambiguous program enrollment needs explicit trusted disambiguation.
 Only bounded profile/count/goal-theme/evidence/date signals and ready names are sent,
 never full catalog/activity/award records or IDs. Names/order-only output, the six-instance
 cap, repetition rules, frontend contracts, opt-in gating and real ALM boundary remain.
-See [the current personalization guide](docs/exl-academy-gemini-personalization.md).
+See [the current personalization guide](docs/exl-academy-backend-guide.md#source-exl-academy-gemini-personalization).
 
 ---
 
