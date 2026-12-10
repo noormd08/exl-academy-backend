@@ -61,7 +61,7 @@ function validateBlockSources (value, context) {
   if (value === undefined) return null
   fields(value, ['schemaVersion', 'demoOnly', 'source', 'learnerId'], ['feature', 'recommendations', 'learningProgramId', 'curriculum'])
   check(value.schemaVersion === 1 && value.demoOnly === true &&
-    ['approved-selection', 'controlled-integration-test'].includes(value.source) &&
+    ['approved-selection', 'controlled-integration-test', 'history-interest-ranking'].includes(value.source) &&
     value.learnerId === context.learner.id, 'Selections must identify the selected synthetic learner and explicit source.')
   if (Object.hasOwn(value, 'feature') && value.feature !== null) selection(value.feature, true)
   if (Object.hasOwn(value, 'recommendations')) {

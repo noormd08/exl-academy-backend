@@ -8,7 +8,10 @@ const { readFileSync } = require('node:fs')
 const path = require('node:path')
 const { getMockLearnerContext } = require('../actions/mock-learner-context/api')
 const { createGeminiClient } = require('../actions/shared/gemini')
+const { getMockCohortDetail, getMockCourseDetail } = require('../actions/mock-detail-pages/api')
 const { getMockLearnerPage } = require('../actions/mock-learner-page/api')
+const { validateRecommendationQuery } = require('../actions/eds-block-planner/availability')
+const { validatePageContextHistory } = require('../actions/mock-learner-page/page-context')
 
 const personas = [
   {
@@ -38,6 +41,25 @@ function error (status, message) {
   const err = new Error(message)
   err.status = status
   return err
+}
+
+async function readJsonBody (req) {
+  const chunks = []
+  let size = 0
+  for await (const chunk of req) {
+    const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
+    size += bytes.length
+    if (size > 16384) throw error(413, 'Request is too large.')
+    chunks.push(bytes)
+  }
+  let payload
+  try {
+    payload = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+  } catch {
+    throw error(400, 'Request must be valid JSON.')
+  }
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw error(400, 'Request must be a JSON object.')
+  return payload
 }
 
 function parseCatalog (source) {
@@ -196,7 +218,7 @@ async function generatePage (personaId, query, options = {}) {
   }
 }
 
-function createServer ({ generate = generatePage, getContext = getMockLearnerContext, getPage = getMockLearnerPage } = {}) {
+function createServer ({ generate = generatePage, getContext = getMockLearnerContext, getPage = getMockLearnerPage, getCohort = getMockCohortDetail, getCourse = getMockCourseDetail } = {}) {
   const allowedOrigins = new Set(['http://localhost:3000', 'http://127.0.0.1:3000'])
   return http.createServer(async (req, res) => {
     const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', Vary: 'Origin' }
@@ -217,24 +239,69 @@ function createServer ({ generate = generatePage, getContext = getMockLearnerCon
     const pageRoute = path.match(/^\/api\/mock\/learners\/([^/]+)\/page$/)
     if (pageRoute) {
       if (req.method === 'OPTIONS') {
-        headers['Access-Control-Allow-Methods'] = 'GET, OPTIONS'
+        headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS'
         headers['Access-Control-Allow-Headers'] = 'Content-Type'
         res.writeHead(204, headers)
         return res.end()
       }
-      if (req.method !== 'GET') return send(405, { error: 'Method not allowed.' })
+      if (req.method !== 'GET' && req.method !== 'POST') return send(405, { error: 'Method not allowed.' })
       let learnerId
       try {
         learnerId = decodeURIComponent(pageRoute[1])
       } catch {
         return send(400, { error: 'Invalid demo learner ID.' })
       }
+      let query
+      let pageContextHistory
+      if (req.method === 'POST') {
+        if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] || '')) {
+          return send(415, { error: 'Content-Type must be application/json.' })
+        }
+        try {
+          const payload = await readJsonBody(req)
+          if (Object.keys(payload).some(key => !['query', 'pageContextHistory'].includes(key))) {
+            throw error(400, 'Request may contain only query and pageContextHistory.')
+          }
+          query = validateRecommendationQuery(payload.query)
+          if (Object.hasOwn(payload, 'pageContextHistory')) {
+            pageContextHistory = validatePageContextHistory(payload.pageContextHistory)
+          }
+        } catch (err) {
+          if (err.status === 400 || err.status === 413) return send(err.status, { error: err.message })
+          console.error('[mock-learner-page] request:failed')
+          return send(500, { error: 'Unable to read the request.' })
+        }
+      }
       try {
-        const result = await getPage(learnerId)
+        console.info(`[mock-learner-page] query:${req.method === 'POST' ? 'validated' : 'default'}`)
+        const result = req.method === 'POST' ? await getPage(learnerId, { query, pageContextHistory }) : await getPage(learnerId)
         return send(result.statusCode, result.body)
       } catch {
         console.error('[mock-learner-page] route:failed')
         return send(500, { error: 'Unable to generate the synthetic learner page.' })
+      }
+    }
+    const detailRoute = path.match(/^\/api\/mock\/(cohorts|courses)\/([^/]+)$/)
+    if (detailRoute) {
+      if (req.method === 'OPTIONS') {
+        headers['Access-Control-Allow-Methods'] = 'GET, OPTIONS'
+        headers['Access-Control-Allow-Headers'] = 'Content-Type'
+        res.writeHead(204, headers)
+        return res.end()
+      }
+      if (req.method !== 'GET') return send(405, { error: 'Method not allowed.' })
+      let detailId
+      try {
+        detailId = decodeURIComponent(detailRoute[2])
+      } catch {
+        return send(400, { error: 'Invalid route ID.' })
+      }
+      try {
+        const result = await (detailRoute[1] === 'cohorts' ? getCohort : getCourse)(detailId)
+        return send(result.statusCode, result.body)
+      } catch {
+        console.error('[mock-detail-pages] route:failed')
+        return send(500, { error: 'Unable to load the synthetic detail page.' })
       }
     }
     const contextRoute = path.match(/^\/api\/mock\/learners\/([^/]+)\/context$/)
@@ -264,22 +331,8 @@ function createServer ({ generate = generatePage, getContext = getMockLearnerCon
     if (path !== '/api/mock-for-you') return send(404, { error: 'Not found.' })
     if (req.method === 'GET') return send(200, { personas: personas.map(({ id, label }) => ({ id, label })) })
     if (req.method !== 'POST') return send(405, { error: 'Method not allowed.' })
-    const chunks = []
-    let size = 0
     try {
-      for await (const chunk of req) {
-        const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
-        size += bytes.length
-        if (size > 4096) return send(413, { error: 'Request is too large.' })
-        chunks.push(bytes)
-      }
-      let payload
-      try {
-        payload = JSON.parse(Buffer.concat(chunks).toString('utf8'))
-      } catch {
-        return send(400, { error: 'Request must be valid JSON.' })
-      }
-      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return send(400, { error: 'Request must be a JSON object.' })
+      const payload = await readJsonBody(req)
       const started = Date.now()
       const page = await generate(payload.personaId, payload.query)
       const generation = Date.now() - started

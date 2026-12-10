@@ -1,0 +1,641 @@
+{
+  "schemaVersion": 1,
+  "demoOnly": true,
+  "source": "synthetic-demo",
+  "notice": "Synthetic demonstration records. Not live Adobe Learning Manager data; dates, schedules, modules and relationships are fictional and imply no enrollment or progress.",
+  "statusAsOfDate": "2026-12-09",
+  "cohorts": [
+    {
+      "schemaVersion": 1,
+      "demoOnly": true,
+      "source": "synthetic-demo",
+      "id": "168935",
+      "title": "AEM Content Authoring Foundations Cohort",
+      "shortDescription": "A six-week fictional cohort that builds shared AEM authoring and content-fragment practice.",
+      "description": "This synthetic cohort brings a fictional group of authors and editors together to build a common approach to structured content in Adobe Experience Manager. Participants first agree how pages are structured and who is responsible for each editorial decision, then design reusable content fragments around real editorial questions. It is an example cohort for demonstration only.",
+      "purpose": "Give content teams a shared approach to structure and reuse before they scale authoring.",
+      "audience": "Authors, editors and content operations staff.",
+      "expectations": [
+        "Weekly facilitated discussion of authoring decisions.",
+        "Short practical exercises using fictional content.",
+        "A final review of a fragment design."
+      ],
+      "category": "Technology",
+      "status": "COMPLETED",
+      "startDate": "2026-03-02",
+      "endDate": "2026-04-10",
+      "duration": {
+        "value": 6,
+        "unit": "weeks"
+      },
+      "deliveryFormat": "Blended",
+      "learningObjectives": [
+        "Agree page-structure and ownership conventions.",
+        "Design reusable fragments from editorial needs.",
+        "Review content designs against shared criteria.",
+        "Explain authoring decisions to colleagues."
+      ],
+      "skills": [
+        "AEM authoring",
+        "AEM content fragments",
+        "Content structure"
+      ],
+      "topics": [
+        "AEM authoring",
+        "Content fragments",
+        "Editorial workflow",
+        "Content reuse"
+      ],
+      "prerequisites": [
+        "Familiarity with editing web content."
+      ],
+      "programId": "learningProgram:demo-v2-content-platforms",
+      "courseIds": [
+        "270001",
+        "270002"
+      ],
+      "schedule": [
+        {
+          "weeks": "Weeks 1-3",
+          "courseId": "270001",
+          "focus": "Pages and Content Structure through Documenting an Authoring Decision"
+        },
+        {
+          "weeks": "Weeks 4-6",
+          "courseId": "270002",
+          "focus": "From Editorial Need to Fragment Fields through Reuse and Trade-offs"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "demoOnly": true,
+      "source": "synthetic-demo",
+      "id": "168936",
+      "title": "Edge Delivery Services Builder Cohort",
+      "shortDescription": "A fictional cohort that connects authoring practice, the block contract and well-structured JavaScript.",
+      "description": "This synthetic cohort follows the path from authored content to decorated blocks. Participants review page structure, learn the section, block, row and cell contract used by Edge Delivery Services, and structure the JavaScript that decorates a block. It is an example cohort for demonstration only.",
+      "purpose": "Help builders understand how authored structure and block code work together.",
+      "audience": "Front-end developers and technical authors.",
+      "expectations": [
+        "Live virtual sessions each week.",
+        "A paired exercise documenting a block contract.",
+        "Code review of a small block decorator."
+      ],
+      "category": "Technology",
+      "status": "COMPLETED",
+      "startDate": "2026-05-04",
+      "endDate": "2026-06-12",
+      "duration": {
+        "value": 6,
+        "unit": "weeks"
+      },
+      "deliveryFormat": "Virtual instructor-led",
+      "learningObjectives": [
+        "Read a page as sections, blocks, rows and cells.",
+        "Document a block contract for authors.",
+        "Organise decoration code into small modules.",
+        "Diagnose a page that does not follow a contract."
+      ],
+      "skills": [
+        "EDS authoring contracts",
+        "JavaScript modules",
+        "Block authoring"
+      ],
+      "topics": [
+        "Edge Delivery Services",
+        "Block contracts",
+        "JavaScript modules",
+        "Authoring"
+      ],
+      "prerequisites": [
+        "Working knowledge of HTML and basic JavaScript."
+      ],
+      "programId": "learningProgram:demo-v2-content-platforms",
+      "courseIds": [
+        "270001",
+        "270003",
+        "270004"
+      ],
+      "schedule": [
+        {
+          "weeks": "Weeks 1-2",
+          "courseId": "270001",
+          "focus": "Pages and Content Structure through Documenting an Authoring Decision"
+        },
+        {
+          "weeks": "Weeks 3-4",
+          "courseId": "270003",
+          "focus": "Reading a Block-based Page through Documenting a Block"
+        },
+        {
+          "weeks": "Weeks 5-6",
+          "courseId": "270004",
+          "focus": "Function Design through Refactoring a Browser Feature"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "demoOnly": true,
+      "source": "synthetic-demo",
+      "id": "168937",
+      "title": "Frontend Development Practice Cohort",
+      "shortDescription": "A seven-week fictional cohort that pairs block-based page delivery with maintainable JavaScript.",
+      "description": "This synthetic cohort is for front-end developers who build pages from reusable blocks. Participants study the block content contract and then practise separating logic from page wiring so their code stays testable. It is an example cohort for demonstration only.",
+      "purpose": "Build maintainable front-end habits on block-based pages.",
+      "audience": "Front-end developers.",
+      "expectations": [
+        "Self-paced study with a weekly check-in.",
+        "A refactoring exercise on a fictional feature.",
+        "A short written reflection."
+      ],
+      "category": "Technology",
+      "status": "IN_PROGRESS",
+      "startDate": "2026-10-26",
+      "endDate": "2026-12-11",
+      "duration": {
+        "value": 7,
+        "unit": "weeks"
+      },
+      "deliveryFormat": "On-demand with weekly check-ins",
+      "learningObjectives": [
+        "Explain the responsibilities of each content layer.",
+        "Write functions with clear inputs and outputs.",
+        "Define small module boundaries.",
+        "Describe how boundaries improve testing."
+      ],
+      "skills": [
+        "EDS authoring contracts",
+        "JavaScript modules",
+        "Refactoring"
+      ],
+      "topics": [
+        "Front-end development",
+        "Block contracts",
+        "Modules",
+        "Testability"
+      ],
+      "prerequisites": [
+        "Basic JavaScript syntax."
+      ],
+      "programId": "learningProgram:demo-v2-web",
+      "courseIds": [
+        "270003",
+        "270004"
+      ],
+      "schedule": [
+        {
+          "weeks": "Weeks 1-4",
+          "courseId": "270003",
+          "focus": "Reading a Block-based Page through Documenting a Block"
+        },
+        {
+          "weeks": "Weeks 5-7",
+          "courseId": "270004",
+          "focus": "Function Design through Refactoring a Browser Feature"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "demoOnly": true,
+      "source": "synthetic-demo",
+      "id": "168938",
+      "title": "React and JavaScript Application Cohort",
+      "shortDescription": "A fictional cohort that moves from JavaScript module design to composing React interfaces.",
+      "description": "This synthetic cohort starts with the structure of plain JavaScript and then applies it to React. Participants practise module boundaries first, so that component design builds on clear responsibilities. It is an example cohort for demonstration only.",
+      "purpose": "Show how good JavaScript structure carries into component-based interfaces.",
+      "audience": "Developers moving into React.",
+      "expectations": [
+        "Alternating live and self-paced weeks.",
+        "Building a small component tree.",
+        "A group review of component responsibilities."
+      ],
+      "category": "Technology",
+      "status": "IN_PROGRESS",
+      "startDate": "2026-11-02",
+      "endDate": "2026-12-18",
+      "duration": {
+        "value": 7,
+        "unit": "weeks"
+      },
+      "deliveryFormat": "Blended",
+      "learningObjectives": [
+        "Structure JavaScript into modules.",
+        "Split an interface into components.",
+        "Pass data between components with props.",
+        "Review composition against criteria."
+      ],
+      "skills": [
+        "JavaScript modules",
+        "React components",
+        "Component design"
+      ],
+      "topics": [
+        "JavaScript",
+        "React",
+        "Components",
+        "Props"
+      ],
+      "prerequisites": [
+        "Comfort with DOM events."
+      ],
+      "programId": "learningProgram:demo-v2-web",
+      "courseIds": [
+        "270004",
+        "270005"
+      ],
+      "schedule": [
+        {
+          "weeks": "Weeks 1-4",
+          "courseId": "270004",
+          "focus": "Function Design through Refactoring a Browser Feature"
+        },
+        {
+          "weeks": "Weeks 5-7",
+          "courseId": "270005",
+          "focus": "Components and Props through Reviewing a Component Tree"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "demoOnly": true,
+      "source": "synthetic-demo",
+      "id": "168939",
+      "title": "Data Engineering Reliability Cohort",
+      "shortDescription": "An upcoming fictional cohort on deterministic pipelines and measurable data quality.",
+      "description": "This synthetic cohort treats reliable data delivery as an engineering discipline. Participants design repeatable pipeline stages and then write quality and reconciliation checks that prove the output can be trusted. It is an example cohort for demonstration only.",
+      "purpose": "Teach teams to build pipelines whose results are repeatable and verifiable.",
+      "audience": "Data engineers and analytics engineers.",
+      "expectations": [
+        "Live facilitated design sessions.",
+        "Writing quality checks for a fictional dataset.",
+        "A reconciliation walkthrough."
+      ],
+      "category": "Data & AI",
+      "status": "UPCOMING",
+      "startDate": "2027-01-11",
+      "endDate": "2027-02-19",
+      "duration": {
+        "value": 6,
+        "unit": "weeks"
+      },
+      "deliveryFormat": "Virtual instructor-led",
+      "learningObjectives": [
+        "Separate pipeline stages clearly.",
+        "Make runs deterministic.",
+        "Write completeness and key-integrity checks.",
+        "Report quality findings clearly."
+      ],
+      "skills": [
+        "Data pipelines",
+        "Data quality",
+        "Reconciliation"
+      ],
+      "topics": [
+        "Data engineering",
+        "Pipelines",
+        "Data quality",
+        "Reconciliation"
+      ],
+      "prerequisites": [
+        "Experience writing queries."
+      ],
+      "programId": "learningProgram:demo-v2-sql-engineering",
+      "courseIds": [
+        "270006",
+        "270007"
+      ],
+      "schedule": [
+        {
+          "weeks": "Weeks 1-3",
+          "courseId": "270006",
+          "focus": "Pipeline Stages through Comparing Designs"
+        },
+        {
+          "weeks": "Weeks 4-6",
+          "courseId": "270007",
+          "focus": "Defining Quality Rules through Reporting Quality Results"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "demoOnly": true,
+      "source": "synthetic-demo",
+      "id": "168940",
+      "title": "Cloud Computing Foundations Cohort",
+      "shortDescription": "An upcoming fictional cohort that links cloud building blocks to data movement on top of them.",
+      "description": "This synthetic cohort gives participants a common picture of cloud architecture and then applies it to a data pipeline running on those building blocks. It is an example cohort for demonstration only.",
+      "purpose": "Connect architecture vocabulary with a concrete data workload.",
+      "audience": "Engineers and analysts new to cloud platforms.",
+      "expectations": [
+        "A mix of live and self-paced sessions.",
+        "Annotating a fictional architecture.",
+        "A group design discussion."
+      ],
+      "category": "Technology",
+      "status": "UPCOMING",
+      "startDate": "2027-01-18",
+      "endDate": "2027-02-26",
+      "duration": {
+        "value": 6,
+        "unit": "weeks"
+      },
+      "deliveryFormat": "Blended",
+      "learningObjectives": [
+        "Distinguish compute, storage and managed services.",
+        "Describe operational responsibility.",
+        "Place pipeline stages on an architecture.",
+        "Explain design choices to peers."
+      ],
+      "skills": [
+        "Cloud architecture",
+        "Pipeline design",
+        "Architecture communication"
+      ],
+      "topics": [
+        "Cloud computing",
+        "Architecture",
+        "Pipelines",
+        "Managed services"
+      ],
+      "prerequisites": [],
+      "programId": "learningProgram:demo-v2-cloud-devops",
+      "courseIds": [
+        "270008",
+        "270006"
+      ],
+      "schedule": [
+        {
+          "weeks": "Weeks 1-3",
+          "courseId": "270008",
+          "focus": "Compute and Storage through Reading an Architecture"
+        },
+        {
+          "weeks": "Weeks 4-6",
+          "courseId": "270006",
+          "focus": "Pipeline Stages through Comparing Designs"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "demoOnly": true,
+      "source": "synthetic-demo",
+      "id": "168941",
+      "title": "Generative AI and Data Quality Cohort",
+      "shortDescription": "An upcoming fictional cohort on using generative output responsibly alongside rigorous data checks.",
+      "description": "This synthetic cohort pairs judgement about generative AI with disciplined data-quality practice. Participants learn when generated output needs verification and how to build checks that make verification repeatable. It is an example cohort for demonstration only.",
+      "purpose": "Encourage responsible, verifiable use of generative tools with data.",
+      "audience": "Analysts and data practitioners.",
+      "expectations": [
+        "Self-paced study with weekly check-ins.",
+        "Evaluating generated results.",
+        "Designing checks for a fictional case."
+      ],
+      "category": "Data & AI",
+      "status": "UPCOMING",
+      "startDate": "2027-02-01",
+      "endDate": "2027-03-05",
+      "duration": {
+        "value": 5,
+        "unit": "weeks"
+      },
+      "deliveryFormat": "On-demand with weekly check-ins",
+      "learningObjectives": [
+        "Explain limits of generative AI.",
+        "Separate generated suggestions from facts.",
+        "Write data-quality checks.",
+        "Report verification results."
+      ],
+      "skills": [
+        "AI literacy",
+        "Data quality",
+        "Critical evaluation"
+      ],
+      "topics": [
+        "Generative AI",
+        "Verification",
+        "Data quality",
+        "Responsible use"
+      ],
+      "prerequisites": [],
+      "programId": "learningProgram:demo-v2-machine-learning",
+      "courseIds": [
+        "270009",
+        "270007"
+      ],
+      "schedule": [
+        {
+          "weeks": "Weeks 1-3",
+          "courseId": "270009",
+          "focus": "Capabilities and Limits through Verifying Generated Output"
+        },
+        {
+          "weeks": "Weeks 4-5",
+          "courseId": "270007",
+          "focus": "Defining Quality Rules through Reporting Quality Results"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "demoOnly": true,
+      "source": "synthetic-demo",
+      "id": "168942",
+      "title": "Software Engineering Practice Cohort",
+      "shortDescription": "An upcoming eight-week fictional cohort spanning code structure, cloud architecture and interface components.",
+      "description": "This synthetic cohort is a broad engineering practice group. Participants structure JavaScript carefully, learn the cloud building blocks their applications run on, and then compose interfaces from components. It is an example cohort for demonstration only.",
+      "purpose": "Provide a cross-cutting engineering foundation spanning code, platform and interface.",
+      "audience": "Early-career software engineers.",
+      "expectations": [
+        "Alternating live and self-paced weeks.",
+        "Three practical exercises.",
+        "A final architecture-and-component review."
+      ],
+      "category": "Technology",
+      "status": "UPCOMING",
+      "startDate": "2027-02-15",
+      "endDate": "2027-04-09",
+      "duration": {
+        "value": 8,
+        "unit": "weeks"
+      },
+      "deliveryFormat": "Blended",
+      "learningObjectives": [
+        "Organise JavaScript into modules.",
+        "Describe a cloud application architecture.",
+        "Compose an interface from components.",
+        "Explain design decisions in a review."
+      ],
+      "skills": [
+        "JavaScript modules",
+        "Cloud architecture",
+        "React components"
+      ],
+      "topics": [
+        "Software engineering",
+        "Modules",
+        "Cloud",
+        "Components"
+      ],
+      "prerequisites": [
+        "Basic programming experience."
+      ],
+      "programId": null,
+      "courseIds": [
+        "270004",
+        "270008",
+        "270005"
+      ],
+      "schedule": [
+        {
+          "weeks": "Weeks 1-3",
+          "courseId": "270004",
+          "focus": "Function Design through Refactoring a Browser Feature"
+        },
+        {
+          "weeks": "Weeks 4-6",
+          "courseId": "270008",
+          "focus": "Compute and Storage through Reading an Architecture"
+        },
+        {
+          "weeks": "Weeks 7-8",
+          "courseId": "270005",
+          "focus": "Components and Props through Reviewing a Component Tree"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "demoOnly": true,
+      "source": "synthetic-demo",
+      "id": "168943",
+      "title": "Leadership and Management Foundations Cohort",
+      "shortDescription": "An upcoming fictional cohort on delegation and the responsible use of generative tools by managers.",
+      "description": "This synthetic cohort supports managers who delegate work and adopt new tools. Participants practise writing clear delegation agreements and build judgement about when generated suggestions need verification. It is an example cohort for demonstration only.",
+      "purpose": "Help managers delegate clearly and adopt generative tools with sound judgement.",
+      "audience": "New and experienced managers and team leads.",
+      "expectations": [
+        "Live facilitated sessions.",
+        "Writing a delegation agreement.",
+        "A discussion of verification practices."
+      ],
+      "category": "Leadership",
+      "status": "UPCOMING",
+      "startDate": "2027-03-01",
+      "endDate": "2027-04-02",
+      "duration": {
+        "value": 5,
+        "unit": "weeks"
+      },
+      "deliveryFormat": "Virtual instructor-led",
+      "learningObjectives": [
+        "Define delegated outcomes.",
+        "Set clear decision boundaries.",
+        "Explain limits of generated output.",
+        "Decide what needs verification."
+      ],
+      "skills": [
+        "Delegation",
+        "Expectation setting",
+        "AI literacy"
+      ],
+      "topics": [
+        "Leadership",
+        "Delegation",
+        "Generative AI",
+        "Management"
+      ],
+      "prerequisites": [],
+      "programId": "learningProgram:demo-v2-leadership",
+      "courseIds": [
+        "270010",
+        "270009"
+      ],
+      "schedule": [
+        {
+          "weeks": "Weeks 1-3",
+          "courseId": "270010",
+          "focus": "Defining the Outcome through Reviewing the Agreement"
+        },
+        {
+          "weeks": "Weeks 4-5",
+          "courseId": "270009",
+          "focus": "Capabilities and Limits through Verifying Generated Output"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "demoOnly": true,
+      "source": "synthetic-demo",
+      "id": "168944",
+      "title": "Full Stack Development Cohort",
+      "shortDescription": "An upcoming eight-week fictional cohort combining interface components, data pipelines and cloud foundations.",
+      "description": "This synthetic cohort covers the layers of a small full-stack application. Participants compose interfaces from components, design the data pipeline behind them and place both on a cloud architecture. It is an example cohort for demonstration only.",
+      "purpose": "Give developers an end-to-end view of interface, data and platform layers.",
+      "audience": "Developers building end-to-end applications.",
+      "expectations": [
+        "Alternating live and self-paced weeks.",
+        "A capstone sketch of an end-to-end design.",
+        "Peer design review."
+      ],
+      "category": "Technology",
+      "status": "UPCOMING",
+      "startDate": "2027-03-15",
+      "endDate": "2027-05-07",
+      "duration": {
+        "value": 8,
+        "unit": "weeks"
+      },
+      "deliveryFormat": "Blended",
+      "learningObjectives": [
+        "Compose an interface from components.",
+        "Design a deterministic data pipeline.",
+        "Describe a supporting cloud architecture.",
+        "Explain end-to-end trade-offs."
+      ],
+      "skills": [
+        "React components",
+        "Pipeline design",
+        "Cloud architecture"
+      ],
+      "topics": [
+        "Full stack development",
+        "Components",
+        "Pipelines",
+        "Cloud"
+      ],
+      "prerequisites": [
+        "Basic JavaScript and query experience."
+      ],
+      "programId": null,
+      "courseIds": [
+        "270005",
+        "270006",
+        "270008"
+      ],
+      "schedule": [
+        {
+          "weeks": "Weeks 1-3",
+          "courseId": "270005",
+          "focus": "Components and Props through Reviewing a Component Tree"
+        },
+        {
+          "weeks": "Weeks 4-6",
+          "courseId": "270006",
+          "focus": "Pipeline Stages through Comparing Designs"
+        },
+        {
+          "weeks": "Weeks 7-8",
+          "courseId": "270008",
+          "focus": "Compute and Storage through Reading an Architecture"
+        }
+      ]
+    }
+  ]
+}

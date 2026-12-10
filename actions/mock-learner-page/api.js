@@ -16,10 +16,14 @@ function failure (statusCode, code, message) {
 }
 
 /** Local-only HTTP adapter for the explicitly versioned mandatory-Hero page. */
-async function getMockLearnerPage (learnerId, { dependencies, buildPage = buildMockLearnerPage } = {}) {
+async function getMockLearnerPage (learnerId, { query, pageContextHistory, dependencies, buildPage = buildMockLearnerPage } = {}) {
   try {
-    return { statusCode: 200, body: await buildPage({ learnerId, dependencies }) }
+    return { statusCode: 200, body: await buildPage({ learnerId, query, pageContextHistory, dependencies }) }
   } catch (error) {
+    if (error?.code === 'EDS_QUERY_INVALID') {
+      return failure(400, 'query:invalid', 'Invalid query. Use at most 500 characters without identifiers, URLs, paths or credential markers.')
+    }
+    if (error?.code === 'PAGE_CONTEXT_INVALID') return failure(400, 'history:invalid', 'Invalid page context history.')
     if (error instanceof MockLearnerPageError) {
       return failure(error.statusCode, 'context:unavailable', error.message)
     }

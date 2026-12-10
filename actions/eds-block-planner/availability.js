@@ -11,6 +11,8 @@ const { date, LearningBlockError } = require('../shared/learning-blocks')
 const { AS_OF, SIMULATION_START } = require('../mock-learner-activity/validation')
 const { MAX_BLOCK_INSTANCES } = require('./validation')
 
+const DEFAULT_FOR_YOU_QUERY = 'Recommend relevant learning content and next steps for this learner based on the available learning context.'
+const MAX_QUERY_LENGTH = 500
 const RESTRICTED_TEXT = /\b(?:course|learningProgram):|\bDEMO_USER_[0-9]+|\b(?:access_token|api[_-]?key|authorization|cp_oauth_jwt)\b|\bbearer\s|https?:\/\/|(?:^|[\s"'(])(?:\/|[A-Za-z]:[\\/])|\.\.?[\\/]/i
 
 function plannerError (code, status, message) {
@@ -30,6 +32,18 @@ function boundedText (value, field, max = 120) {
     `${field} must be a non-empty string of at most ${max} characters.`)
   requireInput(!RESTRICTED_TEXT.test(value), `${field} must not contain identifiers, URLs, paths or credential markers.`)
   return value
+}
+
+function validateRecommendationQuery (value) {
+  if (value === undefined || (typeof value === 'string' && !value.trim())) return DEFAULT_FOR_YOU_QUERY
+  if (typeof value !== 'string' || value.trim().length > MAX_QUERY_LENGTH) {
+    throw plannerError('EDS_QUERY_INVALID', 400, 'query must be a string of at most 500 characters.')
+  }
+  const query = value.trim()
+  if (RESTRICTED_TEXT.test(query)) {
+    throw plannerError('EDS_QUERY_INVALID', 400, 'query must not contain identifiers, URLs, paths or credential markers.')
+  }
+  return query
 }
 
 function boundedList (value, field) {
@@ -103,10 +117,14 @@ function resolveBlockAvailability (input) {
     throw plannerError('EDS_PLANNER_REGISTRY_INVALID', 500, 'No valid registry-eligible block inventory is available.')
   }
   const sources = validateBlockSources(input.blockSources, context)
-  // Preview/test selections do not establish a feature or recommendation provider.
-  const blockSources = sources?.learningProgramId === undefined ? undefined : {
+  // Preview/test selections do not establish a feature or recommendation provider; only the deterministic
+  // history-interest ranking is a trusted recommendation provider.
+  const provider = sources?.source === 'history-interest-ranking' && sources.recommendations !== undefined
+  const blockSources = sources?.learningProgramId === undefined && !provider ? undefined : {
     schemaVersion: sources.schemaVersion, demoOnly: sources.demoOnly, source: sources.source,
-    learnerId: sources.learnerId, learningProgramId: sources.learningProgramId
+    learnerId: sources.learnerId,
+    ...(sources.learningProgramId === undefined ? {} : { learningProgramId: sources.learningProgramId }),
+    ...(provider ? { recommendations: sources.recommendations } : {})
   }
   const sections = []
   for (let index = 0; index < eligible.length; index += MAX_BLOCK_INSTANCES) {
@@ -144,4 +162,7 @@ function resolveMyHubAvailability (input) {
   }
 }
 
-module.exports = { resolveBlockAvailability, resolveMyHubAvailability, plannerError }
+module.exports = {
+  resolveBlockAvailability, resolveMyHubAvailability, plannerError,
+  DEFAULT_FOR_YOU_QUERY, MAX_QUERY_LENGTH, validateRecommendationQuery
+}

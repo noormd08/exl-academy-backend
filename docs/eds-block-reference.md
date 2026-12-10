@@ -21,12 +21,17 @@ guides must not be mistaken for current rollout status.
    enter the planner allowlist. Preview/test feature or recommendation selections do
    not become approved planner providers.
 3. [Gemini planning](../actions/eds-block-planner/service.js)
-   receives bounded synthetic signals and the currently available registry descriptors:
+   receives a separately validated, untrusted learning query, bounded synthetic signals,
+   optional browser-observed recent page types and the currently available registry descriptors:
    name, category, description, repeatability, data requirements and the row, cell and
    behavior parts of `domContract`. It chooses names/order only. The response schema
    uses the same dynamic name enum; [validation](../actions/eds-block-planner/validation.js)
    independently rejects unknown, ineligible, unavailable, malformed or excessive plans.
    The Markdown file is not sent to Gemini and is not a second runtime registry.
+   The query states the learning purpose; signals describe the synthetic learner.
+   Recent pages are ordered interest signals, not evidence of enrollment, completion,
+   skill level or cohort membership. None can override the registry allowlist, system
+   instructions or response schema. The backend strips paths from the prompt.
 4. The [orchestrator](../actions/eds-block-orchestrator/service.js)
    builds and validates semantic data; [population](../actions/eds-block-populator/service.js)
    produces validated typed JSON; [rendering](../actions/eds-html-renderer/service.js)

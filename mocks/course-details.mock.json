@@ -1,0 +1,711 @@
+{
+  "schemaVersion": 1,
+  "demoOnly": true,
+  "source": "synthetic-demo",
+  "notice": "Synthetic demonstration records. Not live Adobe Learning Manager data; dates, schedules, modules and relationships are fictional and imply no enrollment or progress.",
+  "courses": [
+    {
+      "schemaVersion": 1,
+      "demoOnly": true,
+      "source": "synthetic-demo",
+      "id": "270001",
+      "catalogCourseId": "course:demo-v2-content-platforms-aem-authoring",
+      "title": "Demo: AEM Authoring Concepts and Content Structure",
+      "shortDescription": "Learn how pages, reusable content and editorial responsibilities fit together in an AEM authoring scenario.",
+      "description": "This synthetic course walks through a fictional authoring scenario in Adobe Experience Manager. You examine how a page is assembled from structured content, decide which content should be reusable, and document who is responsible for each editorial decision. It suits content authors, editors and new platform team members who need a shared vocabulary before working on larger content projects. Understanding content structure early prevents rework when teams later add fragments, templates and publishing rules.",
+      "audience": "Content authors, editors and new platform team members.",
+      "category": "Technology",
+      "difficultyLevel": "Beginner",
+      "duration": {
+        "value": 60,
+        "unit": "minutes"
+      },
+      "deliveryFormat": "On-Demand",
+      "learningObjectives": [
+        "Describe how a page is composed from structured and reusable content.",
+        "Decide which content belongs in a page and which should be shared.",
+        "Assign editorial responsibilities for drafting, review and publishing.",
+        "Document the reasoning behind a content-structure decision."
+      ],
+      "skills": [
+        "Content platform practice",
+        "AEM authoring",
+        "Content structure"
+      ],
+      "topics": [
+        "Page structure",
+        "Reusable content",
+        "Editorial roles",
+        "Authoring review"
+      ],
+      "prerequisites": [
+        "course:demo-v2-content-platforms-content-lifecycle"
+      ],
+      "modules": [
+        {
+          "id": "module-1",
+          "title": "Pages and Content Structure",
+          "description": "Understand how a page is built from components and structured content.",
+          "topics": [
+            "Page hierarchy",
+            "Components and content",
+            "Structure versus presentation"
+          ]
+        },
+        {
+          "id": "module-2",
+          "title": "Reusable Content and Ownership",
+          "description": "Decide what to reuse and who owns each content element.",
+          "topics": [
+            "Reusable content",
+            "Editorial responsibilities",
+            "Change impact"
+          ]
+        },
+        {
+          "id": "module-3",
+          "title": "Documenting an Authoring Decision",
+          "description": "Record a content-structure decision with its rationale.",
+          "topics": [
+            "Decision records",
+            "Review checklist"
+          ]
+        }
+      ],
+      "associatedCohortIds": [
+        "168935",
+        "168936"
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "demoOnly": true,
+      "source": "synthetic-demo",
+      "id": "270002",
+      "catalogCourseId": "course:demo-v2-content-platforms-aem-fragments",
+      "title": "Demo: AEM Content Fragment Design",
+      "shortDescription": "Design reusable content fragments around editorial needs instead of copying the shape of a single page.",
+      "description": "In this synthetic course you design content fragments for a fictional editorial team. You start from the questions editors need to answer, shape fragment models around those needs, and review the result against explicit acceptance criteria. It is aimed at authors and developers who already understand basic AEM authoring and want to deliver structured, channel-neutral content. Well-designed fragments let one piece of content serve several experiences without duplication.",
+      "audience": "Authors and developers with basic AEM authoring knowledge.",
+      "category": "Technology",
+      "difficultyLevel": "Intermediate",
+      "duration": {
+        "value": 90,
+        "unit": "minutes"
+      },
+      "deliveryFormat": "On-Demand",
+      "learningObjectives": [
+        "Derive fragment fields from editorial needs rather than page layout.",
+        "Separate reusable content from presentation concerns.",
+        "Evaluate a fragment design against acceptance criteria.",
+        "Explain the trade-offs between a single fragment and several smaller ones."
+      ],
+      "skills": [
+        "Content platform practice",
+        "AEM content fragments",
+        "Structured content"
+      ],
+      "topics": [
+        "Content fragments",
+        "Content modelling",
+        "Acceptance criteria",
+        "Reuse across channels"
+      ],
+      "prerequisites": [
+        "course:demo-v2-content-platforms-aem-authoring"
+      ],
+      "modules": [
+        {
+          "id": "module-1",
+          "title": "From Editorial Need to Fragment Fields",
+          "description": "Turn editorial requirements into a list of fragment fields.",
+          "topics": [
+            "Editorial requirements",
+            "Field selection"
+          ]
+        },
+        {
+          "id": "module-2",
+          "title": "Shaping and Reviewing a Fragment",
+          "description": "Model a fragment and review it against criteria.",
+          "topics": [
+            "Fragment structure",
+            "Acceptance criteria",
+            "Design review"
+          ]
+        },
+        {
+          "id": "module-3",
+          "title": "Reuse and Trade-offs",
+          "description": "Compare fragment granularity options.",
+          "topics": [
+            "Granularity",
+            "Channel-neutral content",
+            "Maintenance cost"
+          ]
+        }
+      ],
+      "associatedCohortIds": [
+        "168935"
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "demoOnly": true,
+      "source": "synthetic-demo",
+      "id": "270003",
+      "catalogCourseId": "course:demo-v2-content-platforms-eds-concepts",
+      "title": "Demo: Edge Delivery Services Block Contracts",
+      "shortDescription": "Explain section, block, row and cell responsibilities in a fictional Edge Delivery Services implementation.",
+      "description": "This synthetic course introduces the content contract that Edge Delivery Services pages rely on. You read a fictional page as a set of sections, blocks, rows and cells, and decide what each layer is responsible for. It is useful for authors, front-end developers and reviewers who need to discuss page structure precisely. Knowing the contract makes it easier to author predictable blocks and to diagnose pages that do not decorate as expected.",
+      "audience": "Authors, front-end developers and reviewers working with block-based pages.",
+      "category": "Technology",
+      "difficultyLevel": "Beginner",
+      "duration": {
+        "value": 60,
+        "unit": "minutes"
+      },
+      "deliveryFormat": "On-Demand",
+      "learningObjectives": [
+        "Identify sections, blocks, rows and cells in a page structure.",
+        "State what each layer of the content contract is responsible for.",
+        "Spot a block whose authored structure breaks its contract.",
+        "Document a block contract for other authors."
+      ],
+      "skills": [
+        "Content platform practice",
+        "EDS authoring contracts",
+        "Block authoring"
+      ],
+      "topics": [
+        "Sections and blocks",
+        "Rows and cells",
+        "Block contracts",
+        "Authoring conventions"
+      ],
+      "prerequisites": [],
+      "modules": [
+        {
+          "id": "module-1",
+          "title": "Reading a Block-based Page",
+          "description": "Break a page into sections and blocks.",
+          "topics": [
+            "Sections",
+            "Blocks",
+            "Default content"
+          ]
+        },
+        {
+          "id": "module-2",
+          "title": "Rows, Cells and Contracts",
+          "description": "Define what authors supply in each row and cell.",
+          "topics": [
+            "Rows and cells",
+            "Block contracts",
+            "Validation"
+          ]
+        },
+        {
+          "id": "module-3",
+          "title": "Documenting a Block",
+          "description": "Write a short contract other authors can follow.",
+          "topics": [
+            "Author guidance",
+            "Examples and non-examples"
+          ]
+        }
+      ],
+      "associatedCohortIds": [
+        "168936",
+        "168937"
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "demoOnly": true,
+      "source": "synthetic-demo",
+      "id": "270004",
+      "catalogCourseId": "course:demo-v2-web-js-functions",
+      "title": "Demo: JavaScript Functions and Module Boundaries",
+      "shortDescription": "Separate reusable functions from application wiring and define clear inputs, outputs and module boundaries.",
+      "description": "This synthetic course shows how to organise JavaScript into small functions and modules with explicit inputs and outputs. You refactor a fictional browser feature so that logic can be tested separately from the code that wires it to the page. It is intended for learners who know basic JavaScript syntax and now need maintainable structure. Clear module boundaries are the foundation for testing, reuse and safe change in front-end and full-stack work.",
+      "audience": "Learners who know basic JavaScript and want maintainable code structure.",
+      "category": "Technology",
+      "difficultyLevel": "Beginner",
+      "duration": {
+        "value": 60,
+        "unit": "minutes"
+      },
+      "deliveryFormat": "On-Demand",
+      "learningObjectives": [
+        "Write functions with explicit inputs, outputs and a single responsibility.",
+        "Separate reusable logic from page wiring.",
+        "Define module boundaries and their public surface.",
+        "Explain how a boundary makes code easier to test."
+      ],
+      "skills": [
+        "Web application engineering",
+        "JavaScript modules",
+        "Refactoring"
+      ],
+      "topics": [
+        "Functions",
+        "Modules",
+        "Separation of concerns",
+        "Testability"
+      ],
+      "prerequisites": [
+        "course:demo-v2-web-js-basics"
+      ],
+      "modules": [
+        {
+          "id": "module-1",
+          "title": "Function Design",
+          "description": "Shape functions with clear inputs and outputs.",
+          "topics": [
+            "Parameters and return values",
+            "Single responsibility"
+          ]
+        },
+        {
+          "id": "module-2",
+          "title": "Module Boundaries",
+          "description": "Group code into modules with a small public surface.",
+          "topics": [
+            "Exports and imports",
+            "Hiding details",
+            "Dependencies"
+          ]
+        },
+        {
+          "id": "module-3",
+          "title": "Refactoring a Browser Feature",
+          "description": "Apply the ideas to a fictional feature.",
+          "topics": [
+            "Extracting logic",
+            "Wiring code",
+            "Checking behaviour"
+          ]
+        }
+      ],
+      "associatedCohortIds": [
+        "168936",
+        "168937",
+        "168938",
+        "168942"
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "demoOnly": true,
+      "source": "synthetic-demo",
+      "id": "270005",
+      "catalogCourseId": "course:demo-v2-web-react-components",
+      "title": "Demo: React Component Composition",
+      "shortDescription": "Compose reusable React interfaces with props and clear ownership of rendering responsibilities.",
+      "description": "This synthetic course builds a small fictional interface from composable React components. You decide which component owns which data, pass information through props, and review the composition against explicit acceptance criteria. It suits developers who understand events and the DOM and are ready to structure interfaces as components. Good composition keeps interfaces easy to change as requirements grow.",
+      "audience": "Developers who understand DOM events and want to structure interfaces as components.",
+      "category": "Technology",
+      "difficultyLevel": "Intermediate",
+      "duration": {
+        "value": 90,
+        "unit": "minutes"
+      },
+      "deliveryFormat": "On-Demand",
+      "learningObjectives": [
+        "Split an interface into components with clear responsibilities.",
+        "Pass data between components using props.",
+        "Choose between composition and configuration options.",
+        "Review a component tree against acceptance criteria."
+      ],
+      "skills": [
+        "Web application engineering",
+        "React components",
+        "Component design"
+      ],
+      "topics": [
+        "Components",
+        "Props",
+        "Composition",
+        "Rendering responsibilities"
+      ],
+      "prerequisites": [
+        "course:demo-v2-web-dom-events"
+      ],
+      "modules": [
+        {
+          "id": "module-1",
+          "title": "Components and Props",
+          "description": "Build components that receive data through props.",
+          "topics": [
+            "Component boundaries",
+            "Props and children"
+          ]
+        },
+        {
+          "id": "module-2",
+          "title": "Composing Interfaces",
+          "description": "Combine components into larger views.",
+          "topics": [
+            "Composition patterns",
+            "Ownership of data",
+            "Rendering responsibilities"
+          ]
+        },
+        {
+          "id": "module-3",
+          "title": "Reviewing a Component Tree",
+          "description": "Check the result against acceptance criteria.",
+          "topics": [
+            "Acceptance criteria",
+            "Simplification"
+          ]
+        }
+      ],
+      "associatedCohortIds": [
+        "168938",
+        "168942",
+        "168944"
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "demoOnly": true,
+      "source": "synthetic-demo",
+      "id": "270006",
+      "catalogCourseId": "course:demo-v2-sql-engineering-data-pipelines",
+      "title": "Demo: Designing Deterministic Data Pipelines",
+      "shortDescription": "Describe explicit extraction, validation and transformation steps for a reproducible fictional data pipeline.",
+      "description": "This synthetic course treats a data pipeline as a sequence of explicit, repeatable steps. In a facilitated group exercise you describe extraction, validation and transformation stages for a fictional dataset and compare the trade-offs between designs. It is aimed at analysts and engineers who write queries and now need reliable, deterministic data movement. Reproducible pipelines make results trustworthy and make failures easier to diagnose.",
+      "audience": "Analysts and engineers who already write queries and need reliable data movement.",
+      "category": "Data & AI",
+      "difficultyLevel": "Intermediate",
+      "duration": {
+        "value": 120,
+        "unit": "minutes"
+      },
+      "deliveryFormat": "VILT",
+      "learningObjectives": [
+        "Describe extraction, validation and transformation as separate stages.",
+        "Explain why a pipeline should produce the same result on every run.",
+        "Identify where validation belongs in a pipeline.",
+        "Compare two pipeline designs and justify a choice."
+      ],
+      "skills": [
+        "Data engineering practice",
+        "Data pipelines",
+        "Pipeline design"
+      ],
+      "topics": [
+        "Extraction",
+        "Validation",
+        "Transformation",
+        "Reproducibility"
+      ],
+      "prerequisites": [],
+      "modules": [
+        {
+          "id": "module-1",
+          "title": "Pipeline Stages",
+          "description": "Separate extraction, validation and transformation.",
+          "topics": [
+            "Stage responsibilities",
+            "Inputs and outputs"
+          ]
+        },
+        {
+          "id": "module-2",
+          "title": "Determinism and Validation",
+          "description": "Make runs repeatable and catch bad data early.",
+          "topics": [
+            "Repeatable runs",
+            "Validation points",
+            "Failure handling"
+          ]
+        },
+        {
+          "id": "module-3",
+          "title": "Comparing Designs",
+          "description": "Weigh trade-offs in a group exercise.",
+          "topics": [
+            "Design trade-offs",
+            "Discussion and decision"
+          ]
+        }
+      ],
+      "associatedCohortIds": [
+        "168939",
+        "168940",
+        "168944"
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "demoOnly": true,
+      "source": "synthetic-demo",
+      "id": "270007",
+      "catalogCourseId": "course:demo-v2-sql-engineering-data-quality",
+      "title": "Demo: Data Quality Rules and Reconciliation",
+      "shortDescription": "Create actionable checks for fictional data completeness, key integrity and source-to-output reconciliation.",
+      "description": "This synthetic course focuses on measuring whether data can be trusted. With a demo facilitator you review a fictional case and write checks for completeness, key integrity and reconciliation between source and output. It is designed for engineers and analysts who maintain datasets that others depend on. Explicit quality rules turn vague concerns about bad data into checks that can be run and discussed.",
+      "audience": "Engineers and analysts who maintain datasets other teams depend on.",
+      "category": "Data & AI",
+      "difficultyLevel": "Intermediate",
+      "duration": {
+        "value": 90,
+        "unit": "minutes"
+      },
+      "deliveryFormat": "Instructor-Led",
+      "learningObjectives": [
+        "Write checks for completeness and key integrity.",
+        "Reconcile a source dataset with its output.",
+        "Describe a failed check so the owner can act on it.",
+        "Explain an improved data-quality approach to a stakeholder."
+      ],
+      "skills": [
+        "Data engineering practice",
+        "Data quality",
+        "Reconciliation"
+      ],
+      "topics": [
+        "Completeness checks",
+        "Key integrity",
+        "Reconciliation",
+        "Quality reporting"
+      ],
+      "prerequisites": [],
+      "modules": [
+        {
+          "id": "module-1",
+          "title": "Defining Quality Rules",
+          "description": "Express expectations as checks.",
+          "topics": [
+            "Completeness",
+            "Key integrity"
+          ]
+        },
+        {
+          "id": "module-2",
+          "title": "Reconciling Source and Output",
+          "description": "Compare totals and records across stages.",
+          "topics": [
+            "Reconciliation",
+            "Tolerances"
+          ]
+        },
+        {
+          "id": "module-3",
+          "title": "Reporting Quality Results",
+          "description": "Describe findings so owners can act.",
+          "topics": [
+            "Actionable findings",
+            "Stakeholder explanation"
+          ]
+        }
+      ],
+      "associatedCohortIds": [
+        "168939",
+        "168941"
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "demoOnly": true,
+      "source": "synthetic-demo",
+      "id": "270008",
+      "catalogCourseId": "course:demo-v2-cloud-devops-cloud-basics",
+      "title": "Demo: Cloud Architecture Building Blocks",
+      "shortDescription": "Distinguish compute, storage and managed services and explain their roles in a fictional application architecture.",
+      "description": "This synthetic course introduces the building blocks of a cloud application using a fictional architecture. You separate compute, storage and managed services and explain what each contributes and what it costs the team to operate. It is suited to engineers, analysts and managers who need a common picture of cloud architecture before going deeper. A shared mental model reduces misunderstandings in design reviews.",
+      "audience": "Engineers, analysts and managers who need a shared picture of cloud architecture.",
+      "category": "Technology",
+      "difficultyLevel": "Beginner",
+      "duration": {
+        "value": 60,
+        "unit": "minutes"
+      },
+      "deliveryFormat": "On-Demand",
+      "learningObjectives": [
+        "Distinguish compute, storage and managed services.",
+        "Explain the role of each building block in an application.",
+        "Describe what a team must operate versus what a service provider manages.",
+        "Annotate a simple architecture diagram."
+      ],
+      "skills": [
+        "Cloud and DevOps practice",
+        "Cloud architecture",
+        "Architecture communication"
+      ],
+      "topics": [
+        "Compute",
+        "Storage",
+        "Managed services",
+        "Operational responsibility"
+      ],
+      "prerequisites": [],
+      "modules": [
+        {
+          "id": "module-1",
+          "title": "Compute and Storage",
+          "description": "Learn what compute and storage each provide.",
+          "topics": [
+            "Compute options",
+            "Storage options"
+          ]
+        },
+        {
+          "id": "module-2",
+          "title": "Managed Services",
+          "description": "Understand what a managed service takes off the team.",
+          "topics": [
+            "Managed versus self-run",
+            "Shared responsibility"
+          ]
+        },
+        {
+          "id": "module-3",
+          "title": "Reading an Architecture",
+          "description": "Annotate a fictional architecture.",
+          "topics": [
+            "Diagram reading",
+            "Explaining design choices"
+          ]
+        }
+      ],
+      "associatedCohortIds": [
+        "168940",
+        "168942",
+        "168944"
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "demoOnly": true,
+      "source": "synthetic-demo",
+      "id": "270009",
+      "catalogCourseId": "course:demo-v2-machine-learning-generative-ai",
+      "title": "Demo: Generative AI Capabilities and Limitations",
+      "shortDescription": "Distinguish generated suggestions from verified facts and recognise when a task needs stronger validation.",
+      "description": "This synthetic course builds practical judgement about generative AI. Using a fictional workplace example you separate what a model can usefully suggest from what must be verified, and explain the key decisions to colleagues. It is appropriate for anyone who will use generative tools at work, from analysts to managers. Knowing the limits of generated output helps teams adopt these tools responsibly.",
+      "audience": "Anyone who will use generative AI tools at work.",
+      "category": "Data & AI",
+      "difficultyLevel": "Beginner",
+      "duration": {
+        "value": 45,
+        "unit": "minutes"
+      },
+      "deliveryFormat": "On-Demand",
+      "learningObjectives": [
+        "Explain what generative AI can and cannot reliably do.",
+        "Tell generated suggestions apart from verified facts.",
+        "Decide when a task needs stronger validation.",
+        "Describe the checks applied to a generated result."
+      ],
+      "skills": [
+        "Applied machine learning",
+        "AI literacy",
+        "Critical evaluation"
+      ],
+      "topics": [
+        "Generative AI capabilities",
+        "Limitations",
+        "Verification",
+        "Responsible use"
+      ],
+      "prerequisites": [],
+      "modules": [
+        {
+          "id": "module-1",
+          "title": "Capabilities and Limits",
+          "description": "Understand what generated output is and is not.",
+          "topics": [
+            "What models do",
+            "Typical failure modes"
+          ]
+        },
+        {
+          "id": "module-2",
+          "title": "Verifying Generated Output",
+          "description": "Decide what needs checking and how.",
+          "topics": [
+            "Verification methods",
+            "Risk-based checking"
+          ]
+        }
+      ],
+      "associatedCohortIds": [
+        "168941",
+        "168943"
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "demoOnly": true,
+      "source": "synthetic-demo",
+      "id": "270010",
+      "catalogCourseId": "course:demo-v2-leadership-delegation",
+      "title": "Demo: Delegating Outcomes and Decision Boundaries",
+      "shortDescription": "Define an outcome, support needs and decision boundaries for a fictional delegated assignment.",
+      "description": "This synthetic course practises delegation as a clear agreement rather than a hand-off. In a hands-on fictional case you define the outcome, the support the person needs and the decisions they can make alone, then review the agreement against explicit criteria. It is suited to new and experienced managers and team leads. Clear delegation builds trust and frees leaders to focus on work only they can do.",
+      "audience": "New and experienced managers and team leads.",
+      "category": "Leadership",
+      "difficultyLevel": "Intermediate",
+      "duration": {
+        "value": 90,
+        "unit": "minutes"
+      },
+      "deliveryFormat": "On-Demand",
+      "learningObjectives": [
+        "Define a delegated outcome in observable terms.",
+        "Identify the support a person needs to succeed.",
+        "Set decision boundaries that are clear and fair.",
+        "Review a delegation agreement against criteria."
+      ],
+      "skills": [
+        "Leadership practice",
+        "Delegation",
+        "Expectation setting"
+      ],
+      "topics": [
+        "Delegation",
+        "Outcomes",
+        "Decision boundaries",
+        "Support planning"
+      ],
+      "prerequisites": [],
+      "modules": [
+        {
+          "id": "module-1",
+          "title": "Defining the Outcome",
+          "description": "Describe what success looks like.",
+          "topics": [
+            "Observable outcomes",
+            "Constraints"
+          ]
+        },
+        {
+          "id": "module-2",
+          "title": "Support and Decision Boundaries",
+          "description": "Agree on help and authority.",
+          "topics": [
+            "Support needs",
+            "Decision rights",
+            "Check-in points"
+          ]
+        },
+        {
+          "id": "module-3",
+          "title": "Reviewing the Agreement",
+          "description": "Check the delegation against criteria.",
+          "topics": [
+            "Review criteria",
+            "Adjusting the agreement"
+          ]
+        }
+      ],
+      "associatedCohortIds": [
+        "168943"
+      ]
+    }
+  ]
+}

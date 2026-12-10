@@ -1044,10 +1044,10 @@ Phase25 updates this existing route as described above; the original downstream
 stage contracts remain independently compatible.
 
 [The composition service](./actions/mock-learner-page/service.js) exports
-`buildMockLearnerPage({ learnerId, dependencies? })`. It directly invokes:
+`buildMockLearnerPage({ learnerId, query?, dependencies? })`. It directly invokes:
 
 1. The existing mock context adapter: load profile/baseline activity/catalog/supplement JSON and build the pure context.
-2. Route-isolated `planMyHubBlocks({ learnerContext })`, with at most five non-Hero names.
+2. Route-isolated `planMyHubBlocks({ learnerContext, query })`, with at most five non-Hero names.
 3. Phase 7 `buildEdsBlockData({ learnerContext, blockPlan })` over the mandatory-first complete rendering plan.
 4. Phase 8 `populateEdsBlockJson({ blockData })`.
 5. Phase 9 `renderEdsSections({ populatedBlocks })`.
@@ -1064,7 +1064,35 @@ existing loopback mock server:
 
 ```text
 GET /api/mock/learners/:learnerId/page
+POST /api/mock/learners/:learnerId/page
 ```
+
+The browser explicitly POSTs `{"query":"Recommend relevant learning content and next steps for this learner based on the available learning context.","pageContextHistory":{"schemaVersion":1,"pages":[]}}`
+after the user selects Generate For You. Both fields are optional; GET and omitted or
+blank queries use the existing default. Explicit nonblank queries are trimmed to at
+most 500 characters, with identifiers, URLs, paths and credential markers rejected
+under the same privacy rule as planner signals. Malformed JSON, unexpected fields
+and invalid histories are rejected; the request body limit is 4096 bytes. The browser
+does not supply synthetic learner records. The query expresses learning intent, while
+independently resolved synthetic signals describe the learner. Browser history is
+untrusted recent-interest evidence, not proof of enrollment or completion. The
+registry, schema and output validation remain authoritative. There is no speculative
+or hover-triggered generation.
+Diagnostics identify only whether the query was validated or defaulted; they do not
+log the query text or learner information. This fixed generic request does not justify
+a new intent classifier: existing availability and deterministic source rules remain
+unchanged, while the query informs the model's selection among eligible blocks.
+
+[`page-context.js`](actions/mock-learner-page/page-context.js) accepts schema version 1
+with at most five ordered pages. It admits only the currently implemented `/for-you`,
+`/learning-blocks` and `/course-outline-preview` routes, their corresponding page
+types, a matching allowlisted visible preview title, canonical timestamps within 90
+days (with five minutes future skew), and `browser-observed` provenance. The planner
+projection removes paths and includes only type, optional title, timestamp and source.
+No current tracked route has a verified catalog entity mapping, so no enrichment is
+performed. The example cohort/course/program routes are not implemented or activated;
+their integration requires a verified same-origin page runtime and approved data source.
+No raw history, page text or learner information is logged.
 
 ```sh
 npm run start:mock-for-you
@@ -1081,6 +1109,7 @@ automated tests mock it and do not establish live model availability.
 |---|---|
 | Successful composition | 200 with version2 `{ schemaVersion, demoOnly, source, optionalPlan, sections, omittedSections }` |
 | Unknown/invalid demo learner | Existing safe context 404/400 |
+| Invalid query, JSON or unexpected fields | 400; oversized body 413; non-JSON content type 415 |
 | Missing/unreadable local data | Existing safe context 503 |
 | Malformed/invalid local data | Existing safe context 500 |
 | Missing Gemini configuration or unavailable client/provider | 503 or safe upstream 502; rate limit is 429 |
@@ -1102,18 +1131,18 @@ From the sibling frontend repository, use the existing AEM CLI:
 aem up --no-open --no-stop-other --html-folder drafts --html-mount /
 ```
 
-Open `http://localhost:3000/my-hub?mockLearnerPage=1`. Phase 13 expands the existing
-fixture roster and selector to `DEMO_USER_001` through `DEMO_USER_010`; the explicit
-default remains Developer (`DEMO_USER_001`). See the
+Open `http://localhost:3000/for-you?mockLearnerPage=1&learner=DEMO_USER_001`
+and select **Generate For You**. The fixture roster has `DEMO_USER_001` through
+`DEMO_USER_010`; there is no automatic profile selection or page generation. See the
 [complete roles/interests table and demo URLs](../exl-academy/README.md#local-synthetic-eds-page-phase-10).
 All ten profiles and all four baseline activity records remain unchanged. The Phase 15
 supplement explicitly adds rich activity for all ten; optional profile skills are still
 not invented or replaced by assessment-derived values.
 
-The initial ID can be supplied as `&learner=DEMO_USER_004`. Omitting `learner` selects
-the default; an empty, malformed or unknown explicit ID is an error, never a fallback.
-Repeated learner parameters retain existing first-occurrence behavior. The dropdown
-preserves unrelated parameters, the feature flag and fragment when updating selection.
+The ID can instead be supplied as `&learner=DEMO_USER_004`. Omitting `learner`, or
+using an empty, malformed or unknown ID, is an error when generation is requested,
+never a fallback. Repeated learner parameters retain first-occurrence behavior. The
+controller does not rewrite unrelated parameters, the feature flag or fragment.
 The UI identifies all profiles/progress as fictional/simulated; a URL-selected ID is
 not authentication, authorization or proof of identity.
 The existing `mockForYou=1` custom demo retains precedence if both flags are supplied.
@@ -1131,7 +1160,7 @@ inertly parsed raw div/row/cell/text-only HTML. It reconstructs only permitted n
 and class values. Every ready occurrence, including repetitions, is separately
 registered/decorated before insertion; empty/blocked occurrences create no filler.
 
-All three local block JS/CSS assets are resolved from the integration module's captured
+All supported local block JS/CSS assets are resolved from the integration module's captured
 local URL and loaded before remote header/footer loading. The application then retains
 the actual decorators for later learner changes. `decorateMain` registers sections/
 blocks; the adapter invokes those preloaded default decorators exactly once, marks
@@ -1349,3 +1378,36 @@ and make sure you have the below config added
     }
   } 
 ```
+
+## Synthetic cohort and course detail data
+
+- `mocks/cohort-details.mock.json` (IDs 168935-168944) and `mocks/course-details.mock.json`
+  (IDs 270001-270010) are the source of truth, each marked `schemaVersion: 1`,
+  `demoOnly: true`, `source: "synthetic-demo"`. Courses reference existing catalog IDs
+  (`course:` prefix) and copy title, category, difficulty, duration and prerequisites from the
+  catalog; cohorts reference existing `learningProgram:` IDs or `null`. Nothing in the catalog
+  or learner fixtures is changed. Cohort status is checked against `statusAsOfDate`.
+- `GET /api/mock/cohorts/:id` and `GET /api/mock/courses/:id` (`actions/mock-detail-pages`)
+  validate the files on load, join ordered course/cohort summaries and prerequisite titles,
+  and return 400 for malformed IDs and 404 for unknown IDs. There is no live ALM call.
+- Page-context history now accepts `cohort` and `course` entries
+  (`path`, `pageType`, `entityType`, `entityId`, `detailsStatus`, optional `title`,
+  `visitedAt`, `source`). The entity must exist and any title must match; the Gemini planner
+  receives metadata projected from the backend's own record (never client text), plus
+  `detailSource: "synthetic-demo"`. The JSON body limit is 16 KB for five enriched pages.
+
+## History-aware recommended learning (synthetic demo)
+
+When a request carries a non-empty, validated `pageContextHistory`, `actions/mock-learner-page/history-interest.js` deterministically
+ranks catalog courses and programs and supplies them to the `recommended-learning` block as trusted `blockSources`
+(`source: 'history-interest-ranking'`). No model is involved, and Gemini still only chooses block names.
+
+- Signals: directly visited course (1.0), course listed in a visited cohort (0.6), visited cohort's program (0.5),
+  sibling in the same program (0.25) and skill overlap (0.15), each multiplied by recency (newest distinct visit 1, halving per older
+  one) and repetition (+25% per repeat, max +50%). The history score is the strongest signal plus a quarter of the rest, capped at 1.
+- `score = 1.0 * profile + 0.75 * history`, where profile is the share of the learner's interests matching the item. Ties break by ID.
+  One of the three slots is reserved for the best history-related item when none ranks high enough.
+- Items already in the learner's activity are never recommended. Visits never create enrollment, progress, completion, skills,
+  achievements or statistics; `continue-learning` and the other activity blocks are unchanged.
+- No history (omitted, empty, My Hub-only or unresolved) produces no recommendations, `recommended-learning` stays unavailable, and the
+  response is identical to the previous behavior.
