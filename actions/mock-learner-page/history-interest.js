@@ -159,4 +159,21 @@ function buildHistoryRecommendations ({ history, learnerContext }, dependencies)
   }
 }
 
-module.exports = { buildHistoryRecommendations, projectHistoryInterests, HISTORY_SOURCE: SOURCE, MAX_RECOMMENDATIONS }
+function buildProfileRecommendations ({ learnerContext }) {
+  const enrolled = new Set(learnerContext.activity.enrollments.map(item => item.loId))
+  const ranked = [
+    ...learnerContext.catalog.courses.map(item => ({ kind: 'course', item })),
+    ...learnerContext.catalog.learningPrograms.map(item => ({ kind: 'learningProgram', item }))
+  ].filter(({ item }) => !enrolled.has(item.id))
+    .map(({ kind, item }) => ({ kind, loId: item.id, score: profileScore(learnerContext, item) }))
+    .filter(item => item.score > 0)
+    .sort((a, b) => b.score - a.score || (a.loId < b.loId ? -1 : a.loId > b.loId ? 1 : 0))
+  return {
+    schemaVersion: 1, demoOnly: true, source: 'profile-interest-ranking', learnerId: learnerContext.learner.id,
+    recommendations: ranked.slice(0, MAX_RECOMMENDATIONS).map(({ kind, loId }) => ({
+      kind, loId, reason: 'Matches your declared learning interests.'
+    }))
+  }
+}
+
+module.exports = { buildHistoryRecommendations, buildProfileRecommendations, projectHistoryInterests, HISTORY_SOURCE: SOURCE, MAX_RECOMMENDATIONS }

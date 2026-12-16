@@ -15,6 +15,11 @@ const LEARNING_FIELDS = Object.freeze({
 })
 const LEARNING_BLOCKS = Object.freeze(Object.keys(LEARNING_FIELDS))
 const PERSONALIZED_HERO = 'personalized-hero-carousel'
+const HERO_COHORT_LABELS = Object.freeze({
+  learnerId: 'Cohort learner ID', id: 'Cohort ID', title: 'Cohort title',
+  status: 'Cohort learner status', progressPercent: 'Cohort progress (%)',
+  weekProgress: 'Cohort weekly progress (%)', source: 'Cohort source'
+})
 const HERO_ITEM_FIELDS = Object.freeze([
   'id', 'kind', 'loId', 'title', 'description', 'category', 'durationMinutes',
   'state', 'progressPercent', 'type', 'relatedLearning', 'awardedAt', 'provenance',
@@ -294,14 +299,35 @@ function validateLearningData (block, data, empty = false) {
   }
 }
 
+function validateHeroCohort (cohort) {
+  fields(cohort, Object.keys(HERO_COHORT_LABELS))
+  check(typeof cohort.learnerId === 'string' && typeof cohort.id === 'string' &&
+    /^DEMO_USER_\d{3}$/.test(cohort.learnerId) && /^\d{6}$/.test(cohort.id) &&
+    cohort.source === 'synthetic-demo', 'Cohort highlights require explicit synthetic identities.')
+  text(cohort.title)
+  choices(cohort.status, ['NOT_STARTED', 'ON_TRACK', 'BEHIND', 'COMPLETED'])
+  numeric(cohort.progressPercent, { max: 100 })
+  array(cohort.weekProgress)
+  check(cohort.weekProgress.length > 0 && cohort.weekProgress.length <= 12, 'Cohort weeks must be bounded and nonempty.')
+  cohort.weekProgress.forEach(value => numeric(value, { max: 100 }))
+  check(cohort.status === 'NOT_STARTED'
+    ? cohort.progressPercent === 0 && cohort.weekProgress.every(value => value === 0)
+    : cohort.status === 'COMPLETED'
+      ? cohort.progressPercent === 100 && cohort.weekProgress.every(value => value === 100)
+      : cohort.progressPercent > 0 && cohort.progressPercent < 100 && cohort.weekProgress.some(value => value < 100),
+  'Cohort status contradicts its explicit progress.')
+  return cohort
+}
+
 function validatePersonalizedHeroData (data) {
-  fields(data, ['schemaVersion', 'heading', 'status', 'items'], ['description'])
-  check(data.schemaVersion === 1, 'Hero schemaVersion must be 1.')
+  fields(data, ['schemaVersion', 'heading', 'status', 'items'], ['description', 'cohort'])
+  check(data.schemaVersion === (Object.hasOwn(data, 'cohort') ? 2 : 1), 'Invalid Hero schema version or cohort metadata.')
+  if (Object.hasOwn(data, 'cohort')) validateHeroCohort(data.cohort)
   text(data.heading)
   choices(data.status, ['ready', 'empty', 'unavailable'])
   if (Object.hasOwn(data, 'description')) text(data.description)
   array(data.items)
-  check(data.status === 'ready' ? data.items.length > 0
+  check(data.status === 'ready' ? data.items.length > 0 || Boolean(data.cohort)
     : data.items.length === 0 && Object.hasOwn(data, 'description'),
   'Hero status must describe its actual cards or a supplied zero-card message.')
   const ids = new Set()
@@ -346,6 +372,7 @@ function validatePersonalizedHeroData (data) {
 module.exports = {
   LEARNING_FIELDS, LEARNING_BLOCKS, HEADINGS, FACT_LABELS, CATEGORIES, EVIDENCE, METRICS, EMPTY_REASONS,
   PERSONALIZED_HERO, HERO_ITEM_FIELDS, validatePersonalizedHeroData,
+  HERO_COHORT_LABELS, validateHeroCohort,
   LearningBlockError, check, fields, array, text, numeric, date, reference, internalUrl, action, image,
   isRecord, titleField, thirdCell, factFields, validateLearningData
 }

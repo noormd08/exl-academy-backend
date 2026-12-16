@@ -7,11 +7,17 @@ const http = require('node:http')
 const { readFileSync } = require('node:fs')
 const path = require('node:path')
 const { getMockLearnerContext } = require('../actions/mock-learner-context/api')
-const { createGeminiClient } = require('../actions/shared/gemini')
+const { createTextGenerationClient } = require('../actions/shared/text-generation')
 const { getMockCohortDetail, getMockCourseDetail } = require('../actions/mock-detail-pages/api')
 const { getMockLearnerPage } = require('../actions/mock-learner-page/api')
 const { validateRecommendationQuery } = require('../actions/eds-block-planner/availability')
+const { EdsPlanValidationError } = require('../actions/eds-block-planner/validation')
+const { TextGenerationError } = require('../actions/shared/text-generation-error')
 const { validatePageContextHistory } = require('../actions/mock-learner-page/page-context')
+const { buildCompleteGuideEvents, streamCompleteGuideEvents } = require('../actions/ai-content/complete-guide-page')
+const { GuideReferenceError } = require('../actions/ai-content/complete-guide')
+const { GuideFormatError } = require('../actions/ai-content/section-stream')
+const { loadRoleContext } = require('../actions/mock-profile/context')
 
 const personas = [
   {
@@ -41,6 +47,20 @@ function error (status, message) {
   const err = new Error(message)
   err.status = status
   return err
+}
+
+function validateGuideProfile (profile, actual) {
+  const keys = ['role', 'interests', 'industryInterests', 'learningInterests']
+  const valid = profile && typeof profile === 'object' && !Array.isArray(profile) &&
+    Object.keys(profile).length === keys.length && keys.every(key => Object.hasOwn(profile, key)) &&
+    profile.role === actual.role &&
+    keys.slice(1).every(key => Array.isArray(profile[key]) && profile[key].length === actual[key].length &&
+      profile[key].every((value, index) => value === actual[key][index]))
+  if (!valid) {
+    const err = error(400, 'Synthetic profile does not match the backend. Update the demo profile fixture.')
+    err.code = 'SYNTHETIC_PROFILE_MISMATCH'
+    throw err
+  }
 }
 
 async function readJsonBody (req) {
@@ -192,7 +212,21 @@ function buildEvents (page, timings) {
   ]
 }
 
-async function generateGeminiCopy (client) {
+function getProviderStreamErrorCode (err) {
+  if (!(err instanceof TextGenerationError)) return undefined
+  if (err.provider === 'ollama') return err.code
+  if (err.provider === 'copilot') {
+    if (err.code === 'COPILOT_AUTH_REQUIRED') return 'COPILOT_AUTH_REQUIRED'
+    if (err.status === 429) return 'LLM_RATE_LIMITED'
+    if (err.status === 503 && err.retryable) return 'LLM_TEMPORARILY_UNAVAILABLE'
+    return err.code
+  }
+  if (err.status === 503 && err.retryable) return 'GEMINI_TEMPORARILY_UNAVAILABLE'
+  if (err.status === 429) return 'GEMINI_RATE_LIMITED'
+  return undefined
+}
+
+async function generateTextGenerationCopy (client) {
   const instruction = 'Create generic copy for a learning discovery page. You have no information about the learner, their activity, progress, courses, or search. Do not claim any such knowledge or name any topic or course. Return JSON with title, introduction, and suggestions. Suggestions is an array of 1 to 4 objects with a generic label and query.'
   const text = await client.generateContent({
     systemInstruction: { parts: [{ text: instruction }] },
@@ -206,10 +240,10 @@ async function generatePage (personaId, query, options = {}) {
   const persona = personas.find(item => item.id === personaId)
   if (!persona) throw error(400, 'Choose a valid demo persona.')
   if (typeof query !== 'string' || query.length > 500) throw error(400, 'Query must be a string of at most 500 characters.')
-  const client = createGeminiClient(options)
+  const client = createTextGenerationClient({ geminiOptions: options })
 
   const available = selectCourses(options.catalog || loadCatalog(), persona, query)
-  const page = await generateGeminiCopy(client)
+  const page = await generateTextGenerationCopy(client)
   return {
     title: page.title,
     introduction: page.introduction,
@@ -218,7 +252,7 @@ async function generatePage (personaId, query, options = {}) {
   }
 }
 
-function createServer ({ generate = generatePage, getContext = getMockLearnerContext, getPage = getMockLearnerPage, getCohort = getMockCohortDetail, getCourse = getMockCourseDetail } = {}) {
+function createServer ({ generate = generatePage, getContext = getMockLearnerContext, getPage = getMockLearnerPage, getCohort = getMockCohortDetail, getCourse = getMockCourseDetail, generateGuide = buildCompleteGuideEvents, streamGuide = streamCompleteGuideEvents } = {}) {
   const allowedOrigins = new Set(['http://localhost:3000', 'http://127.0.0.1:3000'])
   return http.createServer(async (req, res) => {
     const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', Vary: 'Origin' }
@@ -235,6 +269,80 @@ function createServer ({ generate = generatePage, getContext = getMockLearnerCon
       path = new URL(req.url, 'http://localhost').pathname
     } catch {
       return send(400, { error: 'Invalid request path.' })
+    }
+    if (path === '/api/generate') {
+      if (req.method === 'OPTIONS') {
+        headers['Access-Control-Allow-Methods'] = 'POST, OPTIONS'
+        headers['Access-Control-Allow-Headers'] = 'Content-Type'
+        res.writeHead(204, headers)
+        return res.end()
+      }
+      if (req.method !== 'POST') return send(405, { error: 'Method not allowed.' })
+      if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] || '')) {
+        return send(415, { error: 'Content-Type must be application/json.' })
+      }
+      try {
+        const payload = await readJsonBody(req)
+        if (Object.keys(payload).some(key => !['learnerId', 'query', 'context', 'profile', 'stream'].includes(key)) ||
+          typeof payload.learnerId !== 'string' || !/^DEMO_USER_0(?:11|12|13|14)$/.test(payload.learnerId) ||
+          (Object.hasOwn(payload, 'query') && (typeof payload.query !== 'string' || !payload.query.trim())) ||
+          (payload.stream !== undefined && typeof payload.stream !== 'boolean')) {
+          throw error(400, 'Supply a synthetic role learnerId and an optional query.')
+        }
+        const input = {
+          learnerId: payload.learnerId,
+          ...(Object.hasOwn(payload, 'query') ? { query: validateRecommendationQuery(payload.query) } : {}),
+          ...(Object.hasOwn(payload, 'context') ? { context: validatePageContextHistory(payload.context) } : {})
+        }
+        if (Object.hasOwn(payload, 'profile')) {
+          const roleContext = loadRoleContext(payload.learnerId)
+          validateGuideProfile(payload.profile, roleContext.profileContext)
+          input.roleContext = roleContext
+        }
+        if (payload.stream === true) {
+          const controller = new AbortController()
+          res.on('close', () => { if (!res.writableEnded) controller.abort() })
+          headers['Content-Type'] = 'application/x-ndjson; charset=utf-8'
+          res.writeHead(200, headers)
+          try {
+            for await (const event of streamGuide({ ...input, signal: controller.signal })) {
+              if (controller.signal.aborted) return
+              res.write(`${JSON.stringify(event)}\n`)
+            }
+          } catch (err) {
+            if (controller.signal.aborted) return
+            const detail = err instanceof TextGenerationError || err instanceof EdsPlanValidationError
+              ? err.message
+              : 'Unexpected internal error.'
+            console.error(`[complete-guide] stream:failed: ${detail}`)
+            const providerCode = getProviderStreamErrorCode(err)
+            res.write(`${JSON.stringify({
+              type: 'error', message: 'Unable to generate the synthetic page.',
+              ...(providerCode ? { code: providerCode }
+                : err instanceof GuideReferenceError ? { code: 'GUIDE_INVALID_REFERENCE' }
+                  : err instanceof GuideFormatError ? { code: 'GUIDE_INVALID_FORMAT' } : {})
+            })}\n`)
+          }
+          return res.end()
+        }
+        const events = await generateGuide(input)
+        headers['Content-Type'] = 'application/x-ndjson; charset=utf-8'
+        res.writeHead(200, headers)
+        return res.end(`${events.map(event => JSON.stringify(event)).join('\n')}\n`)
+      } catch (err) {
+        if (err.code === 'SYNTHETIC_PROFILE_MISMATCH') return send(400, { error: err.message, code: err.code })
+        if ([400, 413].includes(err.status)) return send(err.status, { error: err.message })
+        if (err.code === 'EDS_QUERY_INVALID') return send(400, { error: 'Invalid query.' })
+        if (err.code === 'ROLE_LEARNER_UNKNOWN') return send(404, { error: 'Unknown synthetic role learner.' })
+        if (err instanceof EdsPlanValidationError) return send(502, { error: 'The AI service returned an invalid guide response.' })
+        if (err instanceof TextGenerationError) {
+          const status = [429, 503].includes(err.status) ? err.status : 502
+          const label = err.provider === 'copilot' ? 'Copilot' : 'Gemini'
+          return send(status, { error: `${label} guide generation is unavailable.` })
+        }
+        console.error('[complete-guide] generation:failed')
+        return send(500, { error: 'Unable to generate the synthetic page.' })
+      }
     }
     const pageRoute = path.match(/^\/api\/mock\/learners\/([^/]+)\/page$/)
     if (pageRoute) {
@@ -253,15 +361,18 @@ function createServer ({ generate = generatePage, getContext = getMockLearnerCon
       }
       let query
       let pageContextHistory
+      let mode
       if (req.method === 'POST') {
         if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] || '')) {
           return send(415, { error: 'Content-Type must be application/json.' })
         }
         try {
           const payload = await readJsonBody(req)
-          if (Object.keys(payload).some(key => !['query', 'pageContextHistory'].includes(key))) {
-            throw error(400, 'Request may contain only query and pageContextHistory.')
+          if (Object.keys(payload).some(key => !['query', 'pageContextHistory', 'mode'].includes(key))) {
+            throw error(400, 'Request may contain only query, pageContextHistory and mode.')
           }
+          if (Object.hasOwn(payload, 'mode') && payload.mode !== 'synthetic-ai-content') throw error(400, 'Invalid page mode.')
+          mode = payload.mode
           query = validateRecommendationQuery(payload.query)
           if (Object.hasOwn(payload, 'pageContextHistory')) {
             pageContextHistory = validatePageContextHistory(payload.pageContextHistory)
@@ -274,7 +385,9 @@ function createServer ({ generate = generatePage, getContext = getMockLearnerCon
       }
       try {
         console.info(`[mock-learner-page] query:${req.method === 'POST' ? 'validated' : 'default'}`)
-        const result = req.method === 'POST' ? await getPage(learnerId, { query, pageContextHistory }) : await getPage(learnerId)
+        const result = req.method === 'POST'
+          ? await getPage(learnerId, { query, pageContextHistory, ...(mode === undefined ? {} : { mode }) })
+          : await getPage(learnerId)
         return send(result.statusCode, result.body)
       } catch {
         console.error('[mock-learner-page] route:failed')
@@ -357,4 +470,4 @@ function start () {
 
 if (require.main === module) start()
 
-module.exports = { createServer, generatePage, parseCatalog }
+module.exports = { createServer, generatePage, getProviderStreamErrorCode, parseCatalog }

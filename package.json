@@ -4,7 +4,8 @@
   "private": true,
   "dependencies": {
     "@adobe/aio-sdk": "^6",
-    "@adobe/generator-app-events-generic": "^2.0.1"
+    "@adobe/generator-app-events-generic": "^2.0.1",
+    "@microsoft/copilot-sdk": "2.0.14"
   },
   "devDependencies": {
     "dotenv": "^16.3.1",
@@ -17,6 +18,7 @@
   "scripts": {
     "start:alm": "node -r dotenv/config scripts/local-demo-server.js",
     "start:mock-for-you": "node -r dotenv/config scripts/mock-for-you.js",
+    "copilot:models": "node -r dotenv/config scripts/list-copilot-models.js",
     "import:for-you-catalog": "node scripts/import-for-you-catalog.js",
     "generate:mock-catalog": "node scripts/generate-mock-catalog.js",
     "check:mock-catalog": "node scripts/generate-mock-catalog.js --check",

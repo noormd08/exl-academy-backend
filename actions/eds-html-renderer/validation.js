@@ -6,6 +6,8 @@ This file is licensed to you under the Apache License, Version 2.0.
 const { validatePopulatedBlocks } = require('../eds-block-populator/validation')
 const { LEARNING_BLOCKS, PERSONALIZED_HERO, internalUrl, LearningBlockError } = require('../shared/learning-blocks')
 const { COURSE_OUTLINE } = require('../shared/course-outline')
+const { SUGGESTED_COHORTS } = require('../shared/default-blocks')
+const { COLLECTION_BLOCKS } = require('../shared/learning-collections')
 
 class EdsHtmlRenderError extends Error {
   constructor (message, code = 'EDS_HTML_INVALID') {
@@ -53,7 +55,7 @@ function parseSection (html, blockName) {
   requireHtml(typeof html === 'string' && html.length > 0, 'Rendered section HTML must be a non-empty string.')
   const root = { tag: 'root', className: null, children: [] }
   const stack = [root]
-  const learning = LEARNING_BLOCKS.includes(blockName) || blockName === PERSONALIZED_HERO
+  const learning = LEARNING_BLOCKS.includes(blockName) || blockName === PERSONALIZED_HERO || blockName === SUGGESTED_COHORTS || COLLECTION_BLOCKS.includes(blockName)
   const outline = blockName === COURSE_OUTLINE
   let offset = 0
   while (offset < html.length) {
@@ -190,7 +192,7 @@ function validateSectionHtml (html, source) {
   const section = parseSection(html, source.block)
   element(section, 'div', 1)
   const block = section.children[0]
-  if (LEARNING_BLOCKS.includes(source.block) || source.block === PERSONALIZED_HERO || source.block === COURSE_OUTLINE) {
+  if (LEARNING_BLOCKS.includes(source.block) || source.block === PERSONALIZED_HERO || source.block === COURSE_OUTLINE || source.block === SUGGESTED_COHORTS || COLLECTION_BLOCKS.includes(source.block)) {
     element(block, 'div', source.blockJson.rows.length, source.block)
     source.blockJson.rows.forEach((row, rowIndex) => {
       element(block.children[rowIndex], 'div', row.cells.length)

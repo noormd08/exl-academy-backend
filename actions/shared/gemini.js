@@ -3,11 +3,12 @@ Copyright 2026 Adobe. All rights reserved.
 This file is licensed to you under the Apache License, Version 2.0.
 */
 
-class GeminiError extends Error {
-  constructor (status, message) {
-    super(message)
+const { TextGenerationError } = require('./text-generation-error')
+
+class GeminiError extends TextGenerationError {
+  constructor (status, message, { retryable = false } = {}) {
+    super('gemini', status, message, { retryable })
     this.name = 'GeminiError'
-    this.status = status
   }
 }
 
@@ -71,7 +72,118 @@ function createGeminiClient (options = {}) {
     return text
   }
 
-  return { generateContent }
+  async function * streamAttempt (request, signal) {
+    let response
+    try {
+      response = await (options.fetch || fetch)(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+        body: JSON.stringify(request),
+        redirect: 'error',
+        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000)
+      })
+    } catch {
+      throw new GeminiError(502, 'Could not reach the AI service. Check the connection and try again.')
+    }
+    if (!response.ok) {
+      const status = [429, 503].includes(response.status) ? response.status : 502
+      let reason = ''
+      if (response.status === 400) {
+        let details
+        try {
+          details = await response.json()
+        } catch {
+          details = null
+        }
+        const message = typeof details?.error?.message === 'string' ? details.error.message : ''
+        if (/too (?:complex|large)|complexity/i.test(message)) reason = '; provider reason: request too complex'
+        else if (/schema/i.test(message)) reason = '; provider reason: schema rejected'
+      } else if (response.body) {
+        await response.body.cancel()
+      }
+      throw new GeminiError(status, `Gemini streaming failed (HTTP ${response.status}; stage: initial response${reason}).`, {
+        retryable: response.status === 503
+      })
+    }
+    if (!response.body) throw new GeminiError(502, 'Gemini returned no response stream.')
+    const decoder = new TextDecoder()
+    let buffer = ''
+    let finished = false
+    let hasText = false
+    let dataFrames = 0
+    let candidateFrames = 0
+    let promptBlocked = false
+    const parseFrame = frame => {
+      const data = frame.split(/\r?\n/).filter(line => line.startsWith('data:'))
+        .map(line => line.slice(5).trimStart()).join('\n')
+      if (!data || data === '[DONE]') return ''
+      dataFrames++
+      let payload
+      try { payload = JSON.parse(data) } catch { throw new GeminiError(502, 'Gemini returned an invalid stream frame.') }
+      if (payload.error) {
+        const code = Number.isInteger(payload.error.code) ? payload.error.code : 502
+        const status = ['UNAVAILABLE', 'RESOURCE_EXHAUSTED', 'INTERNAL', 'PERMISSION_DENIED', 'FAILED_PRECONDITION']
+          .includes(payload.error.status) ? payload.error.status : 'unknown'
+        throw new GeminiError([429, 503].includes(code) ? code : 502, `Gemini streaming failed (HTTP ${code}; stage: stream; provider status: ${status}).`, {
+          retryable: code === 503
+        })
+      }
+      if (payload.promptFeedback?.blockReason && payload.promptFeedback.blockReason !== 'BLOCK_REASON_UNSPECIFIED') {
+        promptBlocked = true
+      }
+      const candidate = payload.candidates?.[0]
+      if (candidate) candidateFrames++
+      if (candidate?.finishReason && candidate.finishReason !== 'STOP') {
+        throw new GeminiError(502, 'Gemini did not complete the generated content.')
+      }
+      if (candidate?.finishReason === 'STOP') finished = true
+      const text = candidate?.content?.parts?.map(part => part.text || '').join('') || ''
+      if (text) hasText = true
+      return text
+    }
+    for await (const chunk of response.body) {
+      buffer += decoder.decode(chunk, { stream: true })
+      if (buffer.length > 200000) throw new GeminiError(502, 'Gemini stream frame exceeds the size limit.')
+      let match
+      while ((match = buffer.match(/\r?\n\r?\n/))) {
+        const frame = buffer.slice(0, match.index)
+        buffer = buffer.slice(match.index + match[0].length)
+        const text = parseFrame(frame)
+        if (text) yield text
+      }
+    }
+    buffer += decoder.decode()
+    if (buffer.trim()) {
+      const text = parseFrame(buffer)
+      if (text) yield text
+    }
+    if (!hasText || !finished) {
+      throw new GeminiError(502, `Gemini returned an incomplete response stream (data frames: ${dataFrames}, candidate frames: ${candidateFrames}, text: ${hasText}, stopped: ${finished}, prompt blocked: ${promptBlocked}).`)
+    }
+  }
+
+  async function * streamContent (request, { signal } = {}) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      let emitted = false
+      try {
+        for await (const text of streamAttempt(request, signal)) {
+          emitted = true
+          yield text
+        }
+        return
+      } catch (error) {
+        if (!(error instanceof GeminiError) || error.status !== 503 || signal?.aborted) throw error
+        if (emitted || attempt === 2) {
+          error.message += ` (attempts: ${attempt + 1}; text emitted: ${emitted})`
+          throw error
+        }
+        const delay = 500 * (2 ** attempt) + Math.floor(Math.random() * 250)
+        await (options.wait || (ms => new Promise(resolve => setTimeout(resolve, ms))))(delay)
+      }
+    }
+  }
+
+  return { generateContent, streamContent }
 }
 
 module.exports = { createGeminiClient, GeminiError }

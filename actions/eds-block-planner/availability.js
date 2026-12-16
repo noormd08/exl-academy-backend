@@ -157,8 +157,8 @@ function resolveMyHubAvailability (input) {
   const result = resolveBlockAvailability(input)
   return {
     ...result,
-    availableBlocks: result.availableBlocks.filter(name => name !== 'hero'),
-    availability: result.availability.filter(item => item.block !== 'hero')
+    availableBlocks: result.availableBlocks.filter(name => !['hero', 'recommended-learning'].includes(name)),
+    availability: result.availability.filter(item => !['hero', 'recommended-learning'].includes(item.block))
   }
 }
 

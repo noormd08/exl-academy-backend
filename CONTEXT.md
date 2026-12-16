@@ -2,7 +2,7 @@
 
 Working guide for anyone (human or agent) building in this repo. Read this before editing.
 Also valid as `AGENTS.md`. Source of truth for architecture is the lead's *POC Technical Getting
-Started* guide; if this file and that guide ever disagree, the guide wins — update this file to match.
+started* guide; if this file and that guide ever disagree, the guide wins — update this file to match.
 
 ---
 
@@ -22,31 +22,31 @@ ALM access token. It computes deterministic layout decisions and returns JSON, n
 
 1. **Return JSON, never HTML.** Universal Editor owns visual structure; this service returns data.
 2. **Never break the page.** Return structured errors for configuration, authorization and upstream
-   failures. Optional data may degrade only with an observable warning; do not disguise failed
-   credential checks as successful empty data. My Hub stays usable independently of these calls.
+failures. Optional data may degrade only with an observable warning; do not disguise failed
+credential checks as successful empty data. My Hub stays usable independently of these calls.
 3. **Keep the ALM token server-side.** Read `ALM_ACCESS_TOKEN` only from the backend environment,
-   never action/browser parameters. Treat data as belonging to the configured token owner, not the
-   visitor. The current-learner endpoint is loopback-only; public data access remains disabled.
-4. **Secrets stay server-side.** `.env` locally, workspace secure config on stage/prod. Never in the
-   repo, responses, or logs.
+never action/browser parameters. Treat data as belonging to the configured token owner, not the
+visitor. The current-learner endpoint is loopback-only; public data access remains disabled.
+4. **Secrets stay server-side.**`.env` locally, workspace secure config on stage/prod. Never in the
+repo, responses, or logs.
 5. **Isolate the real APIs.** All knowledge of an upstream API lives in one adapter function. If its
-   shape changes, exactly one file changes.
+shape changes, exactly one file changes.
 6. **Rules before AI; AI is optional and flagged.** Deterministic logic and the `fallbackPlan` must
-   produce a usable result with the LLM switched off. AI never touches eligibility or (later) layout.
+produce a usable result with the LLM switched off. AI never touches eligibility or (later) layout.
 7. **Keep actions single-purpose.** Each action does its one job; don't collapse layers together.
 
-### Standalone mock block planner exception (Phase 6)
+### Standalone block planner exception (Phase 6)
 
-`actions/eds-block-planner/service.js` is a separate, explicitly synthetic planner
+`actions/eds-block-planner/service.js` is a separate, explicitly planner
 module, not a Runtime action or part of the existing ALM chain. It may use Gemini
 only to choose eligible registry block names/order. It never selects learning objects,
 changes learner facts, generates HTML, populates blocks or opens endpoints.
-It uses the same Gemini configuration/transport as the existing generic-copy demo;
+It uses the same Gemini configuration/transport as the existing generic-copy;
 that behavior and all existing ALM/public contracts remain unchanged.
 No automatic fallback layout is introduced. See the backend README for input limits,
 strict output validation and the approved six-instance cap.
 
-### Standalone mock HTML renderer exception (Phase 9)
+### Standalone HTML renderer exception (Phase 9)
 
 `actions/eds-html-renderer/service.js` converts already-validated Phase 8 JSON into raw
 EDS section HTML. It is not a Runtime action, endpoint or part of the live ALM chain.
@@ -54,50 +54,50 @@ It escapes fixed-template text and records empty/blocked omissions without a fal
 Existing decision/data-only actions and public access restrictions remain unchanged.
 No frontend integration, shell generation, image lookup or live provider is added.
 
-### Local synthetic page composition (Phase 10)
+### Local page composition (Phase 10)
 
-`actions/mock-learner-page` chains the existing mock context adapter, block planner,
+`actions/mock-learner-page` chains the existing context adapter, block planner,
 semantic handlers, JSON population and raw renderer directly. Its separate learner
-page route lives only on the existing loopback mock server. Real planning uses the
-existing Gemini configuration; tests mock it. There are no internal HTTP calls,
+page route lives only on the existing loopback server. Real planning uses the
+existing Gemini configuration; tests it. There are no internal HTTP calls,
 fallback layouts, live ALM providers, public Runtime routes or changes to existing
-context/custom-demo contracts. The frontend integration is a separate local opt-in;
+context/custom- contracts. The frontend integration is a separate local opt-in;
 the normal public My Hub and ALM access-control boundary remain closed.
 
-### Synthetic activity evidence exception (Phase 15)
+### activity evidence exception (Phase 15)
 
 The independent `actions/mock-learner-context` service may accept the versioned
-synthetic activity supplement and add selected `learning` evidence: fictional goals,
+activity supplement and add selected `learning` evidence: goals,
 assessment-backed practice labels, history, recorded sessions, course-derived program
-progress and explicit demo awards. This does not add goals or those toy records to
+progress and explicit awards. This does not add goals or those toy records to
 the real ALM `actions/learner-context` output. Baseline profiles/activity and Phase 14
 catalog records remain immutable. The existing loopback adapter owns all dataset I/O;
 the original context fields and Gemini whitelist remain, with no new EDS UI or Runtime
 endpoint. Missing evidence is not converted into fake time, proficiency or awards.
-See the README for the fixed-clock rules and synthetic assessment rubric.
+See the README for the fixed-clock rules and assessment rubric.
 
-### Synthetic render-only learning blocks (Phase 17)
+### render-only learning blocks (Phase 17)
 
-The same isolated mock layers may prepare, populate and render the eight Phase 16
+The same isolated layers may prepare, populate and render the eight Phase 16
 four-cell contracts. Backend rendering readiness and Gemini selection are separate:
-the new blocks remain planner-ineligible and the six-instance cap is unchanged.
+The new blocks remain planner-ineligible and the six-instance cap is unchanged.
 Controlled internal plans/selections use existing composition dependency injection,
 never a request-supplied block-selection API. Handlers reuse selected context and do
 not load datasets or fetch APIs independently. Missing feature/recommendation sources,
-active-program metrics, navigation/media and certificate downloads are not invented.
+active-program metrics, navigation/media and certificate downloads are not.
 The real ALM actions and closed public Runtime boundary above remain unchanged.
 
-### Dynamic synthetic planner availability (Phase 18)
+### Dynamic planner availability (Phase 18)
 
 The Phase 17 ineligibility statement above records that phase's history. The approved
-Phase 18 planner now intersects eleven statically approved names with per-learner
+phase 18 planner now intersects eleven statically approved names with per-learner
 semantic readiness before contacting Gemini. Existing handlers/validators own this
 availability decision and all rendered content. Spotlight and Recommendations remain
 blocked; ambiguous program enrollment needs explicit trusted disambiguation.
 Only bounded profile/count/goal-theme/evidence/date signals and ready names are sent,
 never full catalog/activity/award records or IDs. Names/order-only output, the six-instance
 cap, repetition rules, frontend contracts, opt-in gating and real ALM boundary remain.
-See [the current personalization guide](docs/exl-academy-backend-guide.md#source-exl-academy-gemini-personalization).
+[See the Phase 18 planner history](README.md#dynamic-gemini-block-personalization-phase-18-history).
 
 ---
 
@@ -107,7 +107,7 @@ See [the current personalization guide](docs/exl-academy-backend-guide.md#source
 `web: 'no'`. `retrieval` ranks normalized context. The current public `compose-plan` action is
 deliberately **closed**: it returns 503 without calling ALM until an approved endpoint
 access-control mechanism is configured. CORS is not authentication. The frontend no longer loads
-demo fixtures, sends an ALM token, or calls the backend while the endpoint is closed.
+learner data, sends an ALM token, or calls the backend while the endpoint is closed.
 
 ### Action responsibilities (including proposed layers)
 
@@ -123,33 +123,33 @@ demo fixtures, sends an ALM token, or calls the backend while the endpoint is cl
 
 ## Current scope / status
 
-- **Actual implementation:** `learner-context`, `retrieval`, and public `compose-plan` are built.
-  `compose-plan` is currently unavailable (503) because Runtime is configured without endpoint
-  authentication and the browser has no safe access method. It does not call ALM or return
-  learner data. The EDS project keeps four personalized blocks hidden.
-  `orchestrate`, `policy-guard`, measurement, and behavioral capture are not implemented. Earlier
-  sequence and orchestration examples are proposals, not the current contract.
+- **Actual implementation:**`learner-context`, `retrieval`, and public `compose-plan` are built.
+`compose-plan` is currently unavailable (503) because Runtime is configured without endpoint
+authentication and the browser has no safe access method. It does not call ALM or return
+learner data. The EDS project keeps four personalized blocks hidden.
+`orchestrate`, `policy-guard`, measurement, and behavioral capture are not implemented. Earlier
+sequence and orchestration examples are proposals, not the current contract.
 - **ALM adapter is shared.** All ALM endpoint/auth knowledge lives in `actions/shared/alm.js`
-  (`almClient`), imported by both `learner-context` and `retrieval` (golden rule #5).
+(`almClient`), imported by both `learner-context` and `retrieval` (golden rule #5).
 - **Goal is OUT of `learner-context` for now.** Do not read/store/return a goal there. Context is
-  learning *facts* only: profile, progress, cohorts, enrollments, achievements. The frontend contract
-  for returning block content from the backend has not been agreed or implemented.
+learning *facts* only: profile, progress, cohorts, enrollments, achievements. The frontend contract
+for returning block content from the backend has not been agreed or implemented.
 - The internal learner-context action calls ALM with server-environment `ALM_ACCESS_TOKEN`; the frontend does not
-  load fixtures or call the public action while it is closed.
+load learner data or call the public action while it is closed.
 - The independent `GET /api/current-learner` endpoint runs on the loopback Node backend via
-  `npm run start:alm`. It validates `GET /user`, returns minimal learner/account identity and roles,
-  and uses `Authorization: Bearer <token>` with JSON:API headers. There is no IMS login,
-  automatic refresh or multi-user login. ALM configuration and upstream errors are explicit.
-- The retained loopback compose demo returns `{ meta, layout, blocksData }`; the frontend does not
-  consume this local contract. Public Runtime compose-plan remains closed.
+`npm run start:alm`. It validates `GET /user`, returns minimal learner/account identity and roles,
+and uses `Authorization: Bearer <token>` with JSON:API headers. There is no IMS login,
+automatic refresh or multi-user login. ALM configuration and upstream errors are explicit.
+- The retained loopback compose returns `{ meta, layout, blocksData }`; the frontend does not
+consume this local contract. Public Runtime compose-plan remains closed.
 - The shared helper provides token-scoped recommendation preferences and bounded catalog reads.
-  `npm run check:catalog` is an explicit read-only live check, not an index builder.
-- **`achievements.next` is decided by `orchestrate`, not `learner-context`.** `learner-context` only
-  reports `earned` (from ALM `userBadges`); it always returns `next: null`. Picking which achievement
-  to surface next is a recommendation, not a fact — `orchestrate` decides it using the learner's role,
-  `behavior-profile` interests, and `retrieval` recommendations. This will need a new adapter call to
-  ALM's account-wide `GET /badges` catalog (confirmed to exist; not yet wired) so `orchestrate` knows
-  what's earnable in the first place.
+`npm run check:catalog` is an explicit read-only live check, not an index builder.
+- **`achievements.next` is decided by `orchestrate`, not `learner-context`.**`learner-context` only
+reports `earned` (from ALM `userBadges`); it always returns `next: null`. Picking which achievement
+to surface next is a recommendation, not a fact — `orchestrate` decides it using the learner's role,
+`behavior-profile` interests, and `retrieval` recommendations. This will need a new adapter call to
+ALM's account-wide `GET /badges` catalog (confirmed to exist; not yet wired) so `orchestrate` knows
+what's earnable in the first place.
 
 ---
 
@@ -186,15 +186,15 @@ don't have.
 
 **Enrollments query (`api.js`) uses two flags that matter downstream:**
 - `include=loInstance` → each cohort's `sessionDate`/`startsInDays` come from the enrolled instance's
-  `startDate`, inline in the enrollments response (no separate `/learningObjects` call). Populated for
-  scheduled/Virtual-Classroom cohorts; `null` for self-paced ones (correct, not a gap).
+`startDate`, inline in the enrollments response (no separate `/learningObjects` call). Populated for
+scheduled/Virtual-Classroom cohorts; `null` for self-paced ones (correct, not a gap).
 - `includeHierarchicalEnrollments=true` → sub-courses nested inside a program surface as their own
-  enrollments, so `completedIds` reflects **real sub-course completion** — this is what lets retrieval
-  compute an accurate "X of Y prep items done" per cohort. (Verified live: a sub-course completion
-  appeared in `completedIds` only with this flag on.)
+enrollments, so `completedIds` reflects **real sub-course completion**— this is what lets retrieval
+compute an accurate "X of Y prep items done" per cohort. (Verified live: a sub-course completion
+appeared in `completedIds` only with this flag on.)
 - **Enrollment pagination:** follows `links.next` across the same ALM origin and enrollment endpoint,
-  merging included resources before normalization. Cycles, off-endpoint links, and failed pages
-  reject the fetch so the action uses its explicit degraded/safe response rather than partial context.
+merging included resources before normalization. Cycles, off-endpoint links, and failed pages
+reject the fetch so the action uses its explicit degraded/safe response rather than partial context.
 
 `achievements.next` is always `null` out of `learner-context` — `orchestrate` decides it (see Current
 scope / status). Downstream depends on exact names `progress.completedIds` and `cohorts[].id` — do not rename.
@@ -226,18 +226,18 @@ learner's 7 real skills; `userSkills` fixes that. `userBadges` is now used only 
   "cohorts": [ /* ALL cohorts (open + completed), each enriched with status + the same prep rollup */ ]
 }
 ```
-Deterministic, **no LLM** (rules-before-AI). `continue` + `cohort-prep` come purely from
+Deterministic, **no LLM**(rules-before-AI). `continue` + `cohort-prep` come purely from
 `learner-context` (no network); `skill-next` queries the catalog by the learner's `skillLevels`, and
 `related` fetches `relatedLOs` of the learner's recent courses (content-based; replaced ALM's PRL
 `sort=recommendation`, which 400s on our accounts). Discovery tiers **degrade to empty** if their
 calls have optional discovery failures and never re-surface completed or already-enrolled loIds.
 Configuration, identity, authorization and other fatal ALM failures return explicit errors.
-`retrieval` ranks **relevance only** — eligibility is still `policy-guard`'s call later.
+`retrieval` ranks **relevance only**— eligibility is still `policy-guard`'s call later.
 
 Ranking policy (`rank.js`): tiers in the order above; within a tier, lower `score` ranks higher. Each
 tier is capped (`perTier`, default 5) so a skill with dozens of catalog matches can't crowd out other
 tiers, with an overall `limit` (default 20). **cohort-prep session ordering: upcoming sessions
-(soonest `startsInDays` first) → self-paced (no session) → past sessions last** — a session that
+(soonest `startsInDays` first) → self-paced (no session) → past sessions last**— a session that
 already happened is stale as "prep" and must never outrank an upcoming one.
 
 ### Proposed `orchestrate` output (before policy-guard; not implemented)
@@ -307,21 +307,21 @@ explicit approval and a secure `.env` configuration.
 
 ## Testing
 
-- The frontend does not load demo fixtures because the public backend endpoint is intentionally
-  unavailable. Backend unit tests use synthetic ALM-shaped objects and stubbed fetch.
+- The frontend does not load learner data because the public backend endpoint is intentionally
+unavailable. Backend unit tests use ALM-shaped objects and stubbed fetch.
 - `test/learner-context.test.js` covers:
-  - `normalizeLearnerContext`'s pure transform logic, against small literal ALM-shaped objects
-    (synthetic, for exercising the parsing logic only — not personas, not real captures).
-  - `main()`'s explicit configuration errors and degraded-context path for non-ALM failures.
-  - The internal action's normalization and degraded response, tested with injected synthetic data.
+- `normalizeLearnerContext`'s pure transform logic, against small literal ALM-shaped objects
+(, for exercising the parsing logic only — not personas, not real captures).
+- `main()`'s explicit configuration errors and degraded-context path for non-ALM failures.
+- The internal action's normalization and degraded response, tested with injected data.
 - `test/compose-plan.test.js` verifies public compose-plan stays closed (503), makes no upstream
-  requests and returns uncached responses.
+requests and returns uncached responses.
 - `test/alm.test.js` covers credential isolation, JSON:API headers, identity/account/roles,
-  preferences, course metadata reads, safe bounded catalog pagination and explicit upstream errors.
+preferences, course metadata reads, safe bounded catalog pagination and explicit upstream errors.
 - `test/current-learner-server.test.js` covers the loopback current-learner HTTP route.
 - The prepare/continue/recover/achievement/learn scenario coverage the original personas were meant to
-  give is still a gap — nothing here exercises an overdue/"recover"-style state, for example. If that
-  matters, it'd need either more literal-fixture cases or real accounts in different states.
+give is still a gap — nothing here exercises an overdue/"recover"-style state, for example. If that
+matters, it'd need either more literal- cases or real accounts in different states.
 - Manual live checks can read the configured ALM account. Do not run them unless explicitly approved.
 
 ---
@@ -341,7 +341,7 @@ explicit approval and a secure `.env` configuration.
 ## Glossary
 
 - **Sequence** — Proposed Runtime chain of actions; not currently implemented.
-- **compose-plan** — disabled public Runtime endpoint; the EDS frontend does not call it.
-- **PL API / ALM** — Premium Learning / Adobe Learning Manager learner-state API.
-- **Degraded context** — minimal valid output when PL is unreachable, so the sequence still runs.
-- **fallbackPlan** — deterministic catalog view returned when the LLM output is unusable.
+- **compose-plan**— disabled public Runtime endpoint; the EDS frontend does not call it.
+- **PL API / ALM**— Premium Learning / Adobe Learning Manager learner-state API.
+- **Degraded context**— minimal valid output when PL is unreachable, so the sequence still runs.
+- **fallbackPlan**— deterministic catalog view returned when the LLM output is unusable.

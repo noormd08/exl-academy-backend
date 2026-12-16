@@ -14,6 +14,8 @@ const {
 const { readLearningJson } = require('./learning-validation')
 const { COURSE_OUTLINE, validateCourseOutlineData } = require('../shared/course-outline')
 const { readCourseOutlineJson } = require('./course-outline-validation')
+const { SUGGESTED_COHORTS, validateSuggestedCohortsData, readSuggestedCohortsJson } = require('../shared/default-blocks')
+const { COLLECTION_BLOCKS, validateCollectionData, readCollectionJson } = require('../shared/learning-collections')
 
 class EdsBlockJsonError extends Error {
   constructor (message, code = 'EDS_BLOCK_JSON_INVALID') {
@@ -161,7 +163,9 @@ function validateBlockData (blockData) {
       requireJson(section.block === 'cards' && section.reason === 'no_learner_activity', 'Only Cards has a valid empty semantic result.')
       fields(section.data, ['items'], [], 'Empty Cards data')
       array(section.data.items, 'Empty Cards items', 0)
-    } else if (section.block === PERSONALIZED_HERO) learningCheck(() => validatePersonalizedHeroData(section.data))
+    } else if (COLLECTION_BLOCKS.includes(section.block)) learningCheck(() => validateCollectionData(section.block, section.data))
+    else if (section.block === SUGGESTED_COHORTS) learningCheck(() => validateSuggestedCohortsData(section.data))
+    else if (section.block === PERSONALIZED_HERO) learningCheck(() => validatePersonalizedHeroData(section.data))
     else if (LEARNING_BLOCKS.includes(section.block)) learningCheck(() => validateLearningData(section.block, section.data))
     else if (section.block === 'cards') validateCardsData(section.data)
     else if (section.block === 'columns') validateColumnsData(section.data)
@@ -263,7 +267,13 @@ function validatePopulatedEdsJson (output, blockData) {
       equal(section.reason, source.reason, 'Empty/blocked reasons must be preserved.')
     }
     if (blocked) continue
-    if (source.block === COURSE_OUTLINE) {
+    if (COLLECTION_BLOCKS.includes(source.block)) {
+      equal(learningCheck(() => readCollectionJson(source.block, section.blockJson)), source.data,
+        'Default collections must preserve their selected-learner source projection.')
+    } else if (source.block === SUGGESTED_COHORTS) {
+      equal(learningCheck(() => readSuggestedCohortsJson(section.blockJson)), source.data,
+        'Cohort suggestions must preserve their trusted source projection.')
+    } else if (source.block === COURSE_OUTLINE) {
       equal(learningCheck(() => readCourseOutlineJson(section.blockJson)), source.data,
         'Populated outline must preserve the exact source projection.')
     } else if (LEARNING_BLOCKS.includes(source.block) || source.block === PERSONALIZED_HERO) {
@@ -320,7 +330,11 @@ function validatePopulatedBlocks (output) {
       continue
     }
     const json = section.blockJson
-    if (LEARNING_BLOCKS.includes(section.block) || section.block === PERSONALIZED_HERO) {
+    if (COLLECTION_BLOCKS.includes(section.block)) {
+      learningCheck(() => readCollectionJson(section.block, json))
+    } else if (section.block === SUGGESTED_COHORTS) {
+      learningCheck(() => readSuggestedCohortsJson(json))
+    } else if (LEARNING_BLOCKS.includes(section.block) || section.block === PERSONALIZED_HERO) {
       learningCheck(() => readLearningJson(section.block, json))
     } else if (section.block === 'cards') {
       fields(json, ['rows'], [], 'Cards blockJson')

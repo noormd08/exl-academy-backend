@@ -5,6 +5,8 @@ This file is licensed to you under the Apache License, Version 2.0.
 
 const { LEARNING_BLOCKS, HEADINGS, PERSONALIZED_HERO } = require('../shared/learning-blocks')
 const { COURSE_OUTLINE } = require('../shared/course-outline')
+const { SUGGESTED_COHORTS } = require('../shared/default-blocks')
+const { COLLECTION_BLOCKS, RECOMMENDED_LEARNINGS } = require('../shared/learning-collections')
 
 const REQUIREMENTS = {
   'learning-spotlight': 'An explicit approved feature selection and exact course/program catalog reference; no implicit selection source.',
@@ -135,4 +137,46 @@ const OUTLINE_DESCRIPTOR = {
   sourcePaths: { directory: null, javascript: null, css: null, authoringDefinition: null }
 }
 
-module.exports = { LEARNING_DESCRIPTORS, HERO_DESCRIPTOR, OUTLINE_DESCRIPTOR }
+const COHORT_DESCRIPTOR = {
+  ...HERO_DESCRIPTOR,
+  name: SUGGESTED_COHORTS,
+  description: 'Mandatory upcoming/in-progress synthetic cohort suggestions, never enrollment evidence. AI may position but not omit this section.',
+  eligibilityReason: 'Mandatory content; the page planner may position it among optional sections but cannot select its items.',
+  dataRequirements: ['Validated synthetic cohort detail records; catalog suggestions never establish learner enrollment.'],
+  domContract: {
+    rows: 'One H2/notice row followed by zero to fifty ordered cohort rows.',
+    cells: 'One intro cell; three item cells: H3/description, named source facts, exact internal cohort link.',
+    behavior: 'Accessible native horizontal carousel; empty catalogs remain explicit and do not create placeholder cards.',
+    variations: []
+  },
+  sourcePaths: {
+    directory: `../exl-academy/blocks/${SUGGESTED_COHORTS}`,
+    javascript: `../exl-academy/blocks/${SUGGESTED_COHORTS}/${SUGGESTED_COHORTS}.js`,
+    css: `../exl-academy/blocks/${SUGGESTED_COHORTS}/${SUGGESTED_COHORTS}.css`,
+    authoringDefinition: null
+  }
+}
+
+const COLLECTION_DESCRIPTORS = COLLECTION_BLOCKS.map(name => ({
+  ...COHORT_DESCRIPTOR,
+  name,
+  description: name === RECOMMENDED_LEARNINGS
+    ? 'Mandatory profile/history-matched catalog suggestions, excluding enrolled/completed learning. AI may position but not omit this section.'
+    : 'Mandatory existing active program enrollments with exact recorded progress, not invented custom paths. AI may position but not omit this section.',
+  eligibilityReason: 'Mandatory content; the page planner may position it among optional sections but cannot select its items.',
+  dataRequirements: ['Validated synthetic catalog selections or explicit active program enrollments; no inferred activity.'],
+  domContract: {
+    rows: 'One H2/notice row followed by zero to fifty ordered learning cards.',
+    cells: 'One intro cell; three item cells: H3/description, named source facts, optional verified course link.',
+    behavior: 'Accessible native horizontal carousel with an explicit empty state and exact supplied program progress.',
+    variations: []
+  },
+  sourcePaths: {
+    directory: `../exl-academy/blocks/${name}`,
+    javascript: `../exl-academy/blocks/${name}/${name}.js`,
+    css: `../exl-academy/blocks/${name}/${name}.css`,
+    authoringDefinition: null
+  }
+}))
+
+module.exports = { LEARNING_DESCRIPTORS, HERO_DESCRIPTOR, OUTLINE_DESCRIPTOR, COHORT_DESCRIPTOR, COLLECTION_DESCRIPTORS }

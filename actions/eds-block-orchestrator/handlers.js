@@ -8,6 +8,13 @@ const learning = require('./learning-handlers')
 const { PERSONALIZED_HERO } = require('../shared/learning-blocks')
 const { COURSE_OUTLINE } = require('../shared/course-outline')
 const outline = require('./course-outline')
+const { SUGGESTED_COHORTS, validateSuggestedCohortsData } = require('../shared/default-blocks')
+const { COLLECTION_BLOCKS, validateCollectionData } = require('../shared/learning-collections')
+
+function buildSuggestedCohorts ({ blockSources }) {
+  if (!blockSources?.suggestedCohorts) return { status: 'blocked', reason: 'cohort_catalog_unavailable', data: null }
+  return { status: 'ready', data: structuredClone(validateSuggestedCohortsData(blockSources.suggestedCohorts)) }
+}
 
 const hasText = value => typeof value === 'string' && value.trim().length > 0
 const textList = value => Array.isArray(value) && [...value].every(hasText)
@@ -72,7 +79,13 @@ function buildHeroData ({ learnerContext } = {}) {
 const HANDLERS = Object.freeze({
   cards: buildCardsData, columns: buildColumnsData, hero: buildHeroData,
   ...learning.LEARNING_HANDLERS, [PERSONALIZED_HERO]: learning.buildPersonalizedHeroData,
-  [COURSE_OUTLINE]: outline.buildCourseOutlineData
+  [COURSE_OUTLINE]: outline.buildCourseOutlineData,
+  [SUGGESTED_COHORTS]: buildSuggestedCohorts,
+  ...Object.fromEntries(COLLECTION_BLOCKS.map(name => [name, ({ blockSources }) => (
+    blockSources?.learningCollections
+      ? { status: 'ready', data: structuredClone(validateCollectionData(name, blockSources.learningCollections[name])) }
+      : { status: 'blocked', reason: 'learning_collection_unavailable', data: null }
+  )]))
 })
 
 function getBlockDataHandlers () {

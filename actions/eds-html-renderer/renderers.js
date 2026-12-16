@@ -7,6 +7,8 @@ const { escapeHtmlText, displayFactValue } = require('./escape')
 const learning = require('./learning-renderers')
 const { PERSONALIZED_HERO } = require('../shared/learning-blocks')
 const { COURSE_OUTLINE } = require('../shared/course-outline')
+const { SUGGESTED_COHORTS } = require('../shared/default-blocks')
+const { COLLECTION_BLOCKS } = require('../shared/learning-collections')
 
 function renderContent (items, hero = false) {
   return items.map(item => {
@@ -43,7 +45,9 @@ function renderHeroBlock (blockJson) {
 const RENDERERS = Object.freeze({
   cards: renderCardsBlock, columns: renderColumnsBlock, hero: renderHeroBlock,
   ...learning.LEARNING_RENDERERS, [PERSONALIZED_HERO]: learning.renderPersonalizedHeroBlock,
-  [COURSE_OUTLINE]: learning.renderCourseOutlineBlock
+  [COURSE_OUTLINE]: learning.renderCourseOutlineBlock,
+  [SUGGESTED_COHORTS]: json => learning.renderLearningBlock(SUGGESTED_COHORTS, json),
+  ...Object.fromEntries(COLLECTION_BLOCKS.map(block => [block, json => learning.renderLearningBlock(block, json)]))
 })
 
 function getBlockRenderers () {

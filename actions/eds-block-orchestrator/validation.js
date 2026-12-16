@@ -101,6 +101,20 @@ function validateHandlerResult (block, result, context, blockSources) {
   const fields = result.status === 'ready' ? ['data', 'status'] : ['data', 'reason', 'status']
   requireEqual(Object.keys(result).sort(), fields, code, 'Handler result has missing or unsupported fields.')
   requireData(result.data !== undefined, code, 'Handler data is required.')
+  if (require('../shared/learning-collections').COLLECTION_BLOCKS.includes(block)) {
+    requireEqual(result, blockSources?.learningCollections
+      ? { status: 'ready', data: blockSources.learningCollections[block] }
+      : { status: 'blocked', reason: 'learning_collection_unavailable', data: null },
+    code, 'Default learning collections must preserve the trusted selected-learner projection.')
+    return
+  }
+  if (block === require('../shared/default-blocks').SUGGESTED_COHORTS) {
+    requireEqual(result, blockSources?.suggestedCohorts
+      ? { status: 'ready', data: blockSources.suggestedCohorts }
+      : { status: 'blocked', reason: 'cohort_catalog_unavailable', data: null },
+    code, 'Cohort suggestions must preserve the supplied trusted catalog projection.')
+    return
+  }
   if (block === require('../shared/course-outline').COURSE_OUTLINE) {
     const { LearningBlockError } = require('../shared/learning-blocks')
     try {
@@ -118,7 +132,7 @@ function validateHandlerResult (block, result, context, blockSources) {
   const { PERSONALIZED_HERO, LearningBlockError } = require('../shared/learning-blocks')
   if (block === PERSONALIZED_HERO) {
     try {
-      require('./learning-handlers').validatePersonalizedHeroResult(result, context)
+      require('./learning-handlers').validatePersonalizedHeroResult(result, context, blockSources)
     } catch (error) {
       if (!(error instanceof LearningBlockError)) throw error
       throw new EdsBlockDataError(code, error.message)

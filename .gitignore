@@ -11,6 +11,7 @@ dist
 # Config
 config.json
 .env*
+!.env.example
 .aio
 scripts/test.json
 

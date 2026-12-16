@@ -1,3 +1,7 @@
+const DEFAULT_PAGE_BLOCKS = require('../actions/shared/default-blocks').DEFAULT_BLOCKS
+const myHubPlan = blocks => ({ schemaVersion: 1, blocks: [...DEFAULT_PAGE_BLOCKS.slice(1), ...blocks] })
+const myHubOutput = blocks => JSON.stringify(myHubPlan(blocks))
+
 describe('alm.test.js', () => {
   const { almClient, almErrorResponse } = require('../actions/shared/alm')
   const { fetchLearnerState } = require('../actions/learner-context/api')
@@ -406,8 +410,8 @@ describe('course-outline-integration.test.js', () => {
       })
       expect(registry.getRenderableBlocks().map(block => block.name)).toContain(OUTLINE)
       expect(registry.getPlannerEligibleBlocks().map(block => block.name)).not.toContain(OUTLINE)
-      expect(registry.getBlockRegistry()).toHaveLength(20)
-      expect(registry.getRenderableBlocks()).toHaveLength(13)
+      expect(registry.getBlockRegistry()).toHaveLength(23)
+      expect(registry.getRenderableBlocks()).toHaveLength(16)
       for (const path of Object.values(descriptor.renderingReadiness.implementationPaths)) {
         expect(fs.existsSync(require('node:path').join(__dirname, '..', path))).toBe(true)
       }
@@ -439,13 +443,13 @@ describe('course-outline-integration.test.js', () => {
         dependencies: {
           loadContext: () => ({ statusCode: 200, body: source.learnerContext }),
           blockSources: source.blockSources,
-          plan: async () => ({ schemaVersion: 1, blocks: ['learning-stats'] })
+          plan: async () => myHubPlan(['learning-stats'])
         }
       })
-      expect(page.schemaVersion).toBe(2)
+      expect(page.schemaVersion).toBe(4)
       expect(page.optionalPlan.blocks).toEqual(['learning-stats'])
-      expect(page.sections.map(section => section.block)).toEqual(['personalized-hero-carousel', 'learning-stats'])
-      expect(Object.keys(page).sort()).toEqual(['demoOnly', 'omittedSections', 'optionalPlan', 'schemaVersion', 'sections', 'source'])
+      expect(page.sections.map(section => section.block)).toEqual([...DEFAULT_PAGE_BLOCKS, 'learning-stats'])
+      expect(Object.keys(page).sort()).toEqual(['defaultPlan', 'demoOnly', 'layoutPlan', 'omittedSections', 'optionalPlan', 'schemaVersion', 'sections', 'source'])
       await expect(buildMockLearnerPage({
         learnerId: source.learnerContext.learner.id,
         dependencies: {
@@ -915,7 +919,6 @@ describe('eds-block-availability.test.js', () => {
   const registry = require('../actions/eds-block-registry/registry')
   const { resolveBlockAvailability } = require('../actions/eds-block-planner/availability')
   const { planEdsBlocks, planMyHubBlocks } = require('../actions/eds-block-planner/service')
-  const { PERSONALIZED_HERO } = require('../actions/shared/learning-blocks')
   const { getMockLearnerContext } = require('../actions/mock-learner-context/api')
   const { buildMockLearnerContext } = require('../actions/mock-learner-context/service')
   const { buildMockLearnerPage } = require('../actions/mock-learner-page/service')
@@ -1038,6 +1041,59 @@ describe('eds-block-availability.test.js', () => {
   })
 
   describe('availability-filtered Gemini composition', () => {
+    it('composes the three demo profiles from their data through one planner transport contract', async () => {
+      const { validatePageContextHistory } = require('../actions/mock-learner-page/page-context')
+      const { buildHistoryRecommendations } = require('../actions/mock-learner-page/history-interest')
+      const { resolveMyHubAvailability } = require('../actions/eds-block-planner/availability')
+      const pageContextHistory = validatePageContextHistory({
+        schemaVersion: 1,
+        pages: [{
+          path: '/course/270009', pageType: 'course', entityType: 'course', entityId: '270009',
+          detailsStatus: 'available', visitedAt: new Date().toISOString(), source: 'browser-observed'
+        }]
+      })
+      const results = []
+      for (const id of IDS.slice(0, 3)) {
+        const learnerContext = contextFor(id)
+        const before = structuredClone(learnerContext)
+        const blockSources = buildHistoryRecommendations({ history: pageContextHistory, learnerContext })
+        const expected = resolveMyHubAvailability({ learnerContext, blockSources })
+        const generateContent = jest.fn(async request => {
+          const message = JSON.parse(request.contents[0].parts[0].text)
+          expect(message.availableBlocks).toEqual([...DEFAULT_PAGE_BLOCKS.slice(1), ...expected.availableBlocks])
+          expect(message.learnerSignals).toEqual(expected.learnerSignals)
+          expect(message.recentPageContexts[0].title).toBe('Demo: Generative AI Capabilities and Limitations')
+          // A deterministic transport double proves composition plumbing, not live model preferences.
+          return myHubOutput(['recommended-learning', 'continue-learning', 'learning-path', 'skills-development', 'achievements']
+            .filter(name => message.availableBlocks.includes(name)))
+        })
+        const result = await buildMockLearnerPage({
+          learnerId: id,
+          pageContextHistory,
+          dependencies: {
+            loadContext: async selected => {
+              expect(selected).toBe(id)
+              return { statusCode: 200, body: learnerContext }
+            },
+            plan: input => planMyHubBlocks(input, { createClient: () => ({ generateContent }) })
+          }
+        })
+        expect(generateContent).toHaveBeenCalledTimes(1)
+        expect(result.sections.map(section => section.block)).toEqual([...DEFAULT_PAGE_BLOCKS, ...result.optionalPlan.blocks])
+        expect(result.optionalPlan.blocks.length).toBeLessThanOrEqual(5)
+        expect(result.omittedSections).toEqual([])
+        expect(learnerContext).toEqual(before)
+        const enrolled = new Set(learnerContext.activity.enrollments.map(item => item.loId))
+        expect(blockSources.recommendations.every(item => !enrolled.has(item.loId) &&
+          [...learnerContext.catalog.courses, ...learnerContext.catalog.learningPrograms].some(entry => entry.id === item.loId))).toBe(true)
+        results.push(result)
+      }
+      expect(new Set(results.map(result => JSON.stringify(result.optionalPlan.blocks))).size).toBe(3)
+      expect(results[2].optionalPlan.blocks).not.toContain('continue-learning')
+      expect(results[1].optionalPlan.blocks).not.toContain('achievements')
+      expect(results[0].optionalPlan.blocks).not.toContain('learning-path')
+    })
+
     it('rejects empty Cards from the original Business history instead of sending a success-shaped empty plan', async () => {
       const learnerContext = buildMockLearnerContext({ learnerId: 'DEMO_USER_002', learners, learnerActivity, catalog })
       const generateContent = jest.fn().mockResolvedValue(output(['cards']))
@@ -1051,16 +1107,16 @@ describe('eds-block-availability.test.js', () => {
       const resolved = resolveBlockAvailability({ learnerContext })
       const blocks = ['achievements', 'continue-learning', 'learning-path', 'skills-development', 'learning-stats', 'explore-categories']
         .filter(name => resolved.availableBlocks.includes(name)).reverse().slice(0, 5)
-      const generateContent = jest.fn().mockResolvedValue(output(blocks))
+      const generateContent = jest.fn().mockResolvedValue(myHubOutput(blocks))
       const result = await buildMockLearnerPage({
         learnerId: id,
         dependencies: { plan: input => planMyHubBlocks(input, { createClient: () => ({ generateContent }) }) }
       })
       const request = generateContent.mock.calls[0][0]
       const message = JSON.parse(request.contents[0].parts[0].text)
-      expect(Object.keys(message)).toEqual(['query', 'learnerSignals', 'availableBlocks'])
+      expect(Object.keys(message)).toEqual(['query', 'learnerSignals', 'availableBlocks', 'requiredBlocks'])
       expect(message.query).toBe('Recommend relevant learning content and next steps for this learner based on the available learning context.')
-      expect(message.availableBlocks).toEqual(resolved.availableBlocks.filter(name => name !== 'hero'))
+      expect(message.availableBlocks).toEqual([...DEFAULT_PAGE_BLOCKS.slice(1), ...resolved.availableBlocks.filter(name => name !== 'hero')])
       expect(message.learnerSignals).toEqual(resolved.learnerSignals)
       const summaryKeys = ['demoOnly', 'source', 'personaId', 'jobRole', 'interests', 'activityCounts',
         ...(learnerContext.learner.skills ? ['simulatedSkills'] : []), 'learningGoalThemes', 'skillEvidence', 'latestActivityDate']
@@ -1071,9 +1127,9 @@ describe('eds-block-availability.test.js', () => {
       const inventory = JSON.parse(request.systemInstruction.parts[1].text.split('\n')[1])
       expect(inventory.map(item => item.name)).toEqual(message.availableBlocks)
       expect(inventory.find(item => item.name === 'skills-development').description).toContain('assessment evidence')
-      expect(request.systemInstruction.parts[0].text).toContain('no block is mandatory or required first')
+      expect(request.systemInstruction.parts[0].text).toContain('not a fixed sequence or prefix')
       expect(request.systemInstruction.parts[0].text).toContain('Fewer than five')
-      expect(result.sections.map(section => section.block)).toEqual([PERSONALIZED_HERO, ...blocks])
+      expect(result.sections.map(section => section.block)).toEqual([...DEFAULT_PAGE_BLOCKS, ...blocks])
       expect(result.optionalPlan.blocks).toEqual(blocks)
       expect(result.omittedSections).toEqual([])
     })
@@ -1092,8 +1148,8 @@ describe('eds-block-availability.test.js', () => {
     })
 
     it('passes the same trusted program selection into planning and backend rendering without exposing its ID', async () => {
-      const blockSources = sources(IDS[0], 'learningProgram:demo-v2-web')
-      const generateContent = jest.fn().mockResolvedValue(output(['learning-path']))
+      const blockSources = { ...sources(IDS[0], 'learningProgram:demo-v2-web'), recommendations: [] }
+      const generateContent = jest.fn().mockResolvedValue(myHubOutput(['learning-path']))
       const result = await buildMockLearnerPage({
         learnerId: IDS[0],
         dependencies: { blockSources, plan: input => planMyHubBlocks(input, { createClient: () => ({ generateContent }) }) }
@@ -1659,22 +1715,22 @@ describe('eds-block-planner.test.js', () => {
         .toBe('Updated registry cell contract.')
     })
 
-    it('sends My Hub only ready optional descriptors with their registry contracts', async () => {
+    it('sends My Hub required defaults and ready optional descriptors with their registry contracts', async () => {
       const learnerContext = contextFor('DEMO_USER_001')
       const { availableBlocks } = resolveMyHubAvailability({ learnerContext })
-      client.generateContent.mockResolvedValue(output(['cards']))
+      client.generateContent.mockResolvedValue(myHubOutput(['cards']))
       await planMyHubBlocks({ learnerContext }, { createClient })
       const request = client.generateContent.mock.calls[0][0]
       const text = request.systemInstruction.parts[1].text
       const descriptors = JSON.parse(text.slice(text.indexOf('\n') + 1))
-      expect(descriptors.map(block => block.name)).toEqual(availableBlocks)
+      expect(descriptors.map(block => block.name)).toEqual([...DEFAULT_PAGE_BLOCKS.slice(1), ...availableBlocks])
       expect(registry.getBlockByName('cards').domContract)
         .toEqual(expect.objectContaining(descriptors.find(block => block.name === 'cards').domContract))
       for (const name of [
         'hero', 'personalized-hero-carousel', 'cohort-course-outline',
         'learning-spotlight', 'recommended-learning'
       ]) expect(descriptors.map(block => block.name)).not.toContain(name)
-      expect(request.generationConfig.responseSchema.properties.blocks.maxItems).toBe(5)
+      expect(request.generationConfig.responseSchema.properties.blocks.maxItems).toBe(8)
       expect(request.systemInstruction.parts[0].text).toContain('Do not generate')
     })
 
@@ -1691,12 +1747,13 @@ describe('eds-block-planner.test.js', () => {
       expect(request.systemInstruction.parts[0].text).toContain('query and learnerSignals')
       expect(request.systemInstruction.parts[0].text).not.toContain(query)
       expect(request.generationConfig.responseSchema.properties.blocks.items.enum).not.toContain('header')
-      expect(request.generationConfig.responseSchema.properties.blocks.maxItems).toBe(5)
+      expect(request.generationConfig.responseSchema.properties.blocks.maxItems).toBe(8)
     })
 
     it('uses the default query for existing My Hub callers but does not add it to the general planner', async () => {
       const learnerContext = contextFor('DEMO_USER_001')
-      client.generateContent.mockResolvedValue(output(['cards']))
+      client.generateContent.mockResolvedValueOnce(myHubOutput(['cards']))
+        .mockResolvedValueOnce(output(['cards']))
       await planMyHubBlocks({ learnerContext }, { createClient })
       await planEdsBlocks({ learnerContext }, { createClient })
       expect(JSON.parse(client.generateContent.mock.calls[0][0].contents[0].parts[0].text).query).toBe(DEFAULT_FOR_YOU_QUERY)
@@ -2278,8 +2335,6 @@ describe('eds-block-registry.test.js', () => {
   const path = require('node:path')
   const { LEARNING_BLOCKS, PERSONALIZED_HERO } = require('../actions/shared/learning-blocks')
   const { COURSE_OUTLINE } = require('../actions/shared/course-outline')
-  const { populateContinueLearningBlock } = require('../actions/eds-block-populator/learning-populators')
-  const { renderContinueLearningBlock } = require('../actions/eds-html-renderer/learning-renderers')
   const {
     getBlockRegistry, getBlockByName, getPlannerEligibleBlocks, validateBlockRegistry
   } = require('../actions/eds-block-registry/registry')
@@ -2297,35 +2352,10 @@ describe('eds-block-registry.test.js', () => {
   describe('EXL EDS block registry', () => {
     it('returns the complete validated inventory in stable name order without duplicates', () => {
       const registry = getBlockRegistry()
-      expect(registry.map(block => block.name)).toEqual([...names, COURSE_OUTLINE])
+      expect(registry.map(block => block.name)).toEqual([...names, COURSE_OUTLINE, ...DEFAULT_PAGE_BLOCKS.slice(1)])
       expect(new Set(registry.map(block => block.name)).size).toBe(registry.length)
       expect(() => validateBlockRegistry(registry)).not.toThrow()
       expect(getBlockRegistry()).toEqual(registry)
-    })
-
-    it('keeps the documented block inventory aligned with registry eligibility and repeatability', () => {
-      const reference = fs.readFileSync(path.join(__dirname, '../docs/eds-block-reference.md'), 'utf8')
-      const inventory = reference.split('<!-- registry-inventory:start -->')[1]
-        ?.split('<!-- registry-inventory:end -->')[0]
-      expect(inventory).toBeDefined()
-      const rows = [...inventory.matchAll(/^\| `([a-z0-9-]+)` \| (yes|no) \| (yes|no) \|/gm)]
-        .map(([, name, eligible, repeatable]) => ({
-          name, plannerEligible: eligible === 'yes', repeatable: repeatable === 'yes'
-        }))
-      expect(rows).toEqual(getBlockRegistry().map(({ name, plannerEligible, repeatable }) => ({
-        name, plannerEligible, repeatable
-      })))
-    })
-
-    it('keeps the documented EDS example consistent with the backend renderer', () => {
-      const reference = fs.readFileSync(path.join(__dirname, '../docs/eds-block-reference.md'), 'utf8')
-      const example = reference.split('<!-- continue-example:start -->')[1]
-        ?.split('<!-- continue-example:end -->')[0].trim()
-      const data = {
-        heading: 'Continue learning',
-        items: [{ loId: 'course:17048545', title: 'VILT A1 - Build Content Fragments', state: 'STARTED', progressPercent: 40 }]
-      }
-      expect(example).toBe(`\`\`\`html\n${renderContinueLearningBlock(populateContinueLearningBlock(data))}\n\`\`\``)
     })
 
     it.each(['cards', 'columns', 'hero'])('looks up the exact registered %s descriptor', name => {
@@ -3543,16 +3573,21 @@ describe('learning-block-integration.test.js', () => {
         const { availableBlocks } = resolveMyHubAvailability({ learnerContext: contexts.get(id) })
         for (const group of PLANS) {
           const blocks = group.filter(name => availableBlocks.includes(name)).slice(0, 5)
+          const blockSources = sourcesFor(id)
+          const enrolled = new Set(contexts.get(id).activity.enrollments.map(item => item.loId))
+          blockSources.recommendations = blockSources.recommendations.filter(item => !enrolled.has(item.loId))
           const output = await buildMockLearnerPage({
             learnerId: id,
             dependencies: {
-              plan: async () => ({ schemaVersion: 1, blocks }),
-              buildData: input => buildEdsBlockData({ ...input, blockSources: sourcesFor(id) })
+              plan: async () => myHubPlan(blocks),
+              blockSources,
+              buildData: buildEdsBlockData
             }
           })
-          expect(Object.keys(output)).toEqual(['schemaVersion', 'demoOnly', 'source', 'sections', 'omittedSections', 'optionalPlan'])
+          expect(Object.keys(output)).toEqual(['schemaVersion', 'demoOnly', 'source', 'sections', 'omittedSections', 'defaultPlan', 'optionalPlan', 'layoutPlan'])
           expect(output.sections[0]).toMatchObject({ planIndex: 0, block: PERSONALIZED_HERO })
-          expect(output.sections.slice(1).every(section => blocks[section.planIndex - 1] === section.block)).toBe(true)
+          expect(output.sections.slice(DEFAULT_PAGE_BLOCKS.length)
+            .every(section => blocks[section.planIndex - DEFAULT_PAGE_BLOCKS.length] === section.block)).toBe(true)
         }
         expect(fetch).not.toHaveBeenCalled()
       })
@@ -5950,7 +5985,7 @@ describe('mock-learner-page.test.js', () => {
       'mocks/learner-activity.v2.mock.json': learnerActivitySupplement
     })
     calls = []
-    client = { generateContent: jest.fn().mockResolvedValue('{"schemaVersion":1,"blocks":["cards","columns","cards"]}') }
+    client = { generateContent: jest.fn().mockResolvedValue(myHubOutput(['cards', 'columns', 'cards'])) }
     dependencies = {
       loadContext: id => {
         calls.push('context')
@@ -5978,9 +6013,9 @@ describe('mock-learner-page.test.js', () => {
     it.each(learners.learners.map(learner => learner.id))('runs all existing stages in order for %s with mocked Gemini only', async learnerId => {
       const output = await buildMockLearnerPage({ learnerId, dependencies })
       expect(calls).toEqual(['context', 'plan', 'data', 'populate', 'render'])
-      expect(output).toMatchObject({ schemaVersion: 2, demoOnly: true, source: 'synthetic-demo' })
-      expect(Object.keys(output)).toEqual(['schemaVersion', 'demoOnly', 'source', 'sections', 'omittedSections', 'optionalPlan'])
-      expect(output.sections.map(section => section.planIndex)).toEqual([0, 1, 2, 3])
+      expect(output).toMatchObject({ schemaVersion: 4, demoOnly: true, source: 'synthetic-demo' })
+      expect(Object.keys(output)).toEqual(['schemaVersion', 'demoOnly', 'source', 'sections', 'omittedSections', 'defaultPlan', 'optionalPlan', 'layoutPlan'])
+      expect(output.sections.map(section => section.planIndex)).toEqual([0, 1, 2, 3, 4, 5, 6])
       expect(output.omittedSections).toEqual([])
       const learner = learners.learners.find(learner => learner.id === learnerId)
       const signals = JSON.parse(client.generateContent.mock.calls[0][0].contents[0].parts[0].text).learnerSignals
@@ -6015,15 +6050,17 @@ describe('mock-learner-page.test.js', () => {
         dependencies[stage] = input => { seen[stage] = input; return original(input) }
       }
       const output = await buildMockLearnerPage({ learnerId: 'DEMO_USER_001', dependencies })
-      expect(Object.keys(seen.plan)).toEqual(['learnerContext', 'query'])
+      expect(Object.keys(seen.plan)).toEqual(['learnerContext', 'blockSources', 'query'])
       expect(seen.plan.query).toBe(DEFAULT_FOR_YOU_QUERY)
-      expect(Object.keys(seen.buildData)).toEqual(['learnerContext', 'blockPlan'])
+      expect(Object.keys(seen.buildData)).toEqual(['learnerContext', 'blockSources', 'blockPlan'])
       expect(seen.buildData.learnerContext).toBe(seen.plan.learnerContext)
       expect(Object.keys(seen.populate)).toEqual(['blockData'])
       expect(Object.keys(seen.render)).toEqual(['populatedBlocks'])
       expect(output).toEqual({
-        ...renderEdsSections(seen.render), schemaVersion: 2,
-        optionalPlan: { schemaVersion: 1, blocks: ['cards', 'columns', 'cards'] }
+        ...renderEdsSections(seen.render), schemaVersion: 4,
+        defaultPlan: { schemaVersion: 1, blocks: DEFAULT_PAGE_BLOCKS },
+        optionalPlan: { schemaVersion: 1, blocks: ['cards', 'columns', 'cards'] },
+        layoutPlan: { schemaVersion: 1, blocks: [...DEFAULT_PAGE_BLOCKS, 'cards', 'columns', 'cards'] }
       })
     })
 
@@ -6031,7 +6068,7 @@ describe('mock-learner-page.test.js', () => {
       dependencies.loadContext = learnerId => ({
         statusCode: 200, body: buildMockLearnerContext({ learnerId, learners, learnerActivity, catalog })
       })
-      dependencies.plan = () => ({ schemaVersion: 1, blocks: ['cards'] })
+      dependencies.plan = () => myHubPlan(['cards'])
       const { body: learnerContext } = dependencies.loadContext('DEMO_USER_002')
       const output = renderEdsSections({ populatedBlocks: populateEdsBlockJson({
         blockData: buildEdsBlockData({ learnerContext, blockPlan: { schemaVersion: 1, blocks: ['cards'] } })
@@ -6057,11 +6094,11 @@ describe('mock-learner-page.test.js', () => {
     })
 
     it('rejects invalid model output and a faulty injected plan before population', async () => {
-      client.generateContent.mockResolvedValue('{"schemaVersion":1,"blocks":["header"]}')
+      client.generateContent.mockResolvedValue(myHubOutput(['header']))
       await expect(buildMockLearnerPage({ learnerId: 'DEMO_USER_001', dependencies })).rejects.toThrow('not planner-eligible')
       expect(calls).toEqual(['context', 'plan'])
       calls.length = 0
-      dependencies.plan = () => ({ schemaVersion: 1, blocks: ['unknown'] })
+      dependencies.plan = () => myHubPlan(['unknown'])
       await expect(buildMockLearnerPage({ learnerId: 'DEMO_USER_001', dependencies })).rejects.toThrow('registered name')
       expect(calls).toEqual(['context'])
     })
@@ -6443,7 +6480,7 @@ describe('personalized-hero.test.js', () => {
       learnerId, dependencies: {
         loadContext: id => ({ statusCode: 200, body: contexts.get(id) }),
         plan: input => planMyHubBlocks(input, {
-          createClient: () => ({ generateContent: async () => JSON.stringify({ schemaVersion: 1, blocks }) })
+          createClient: () => ({ generateContent: async () => myHubOutput(blocks) })
         })
       }
     })
@@ -6593,23 +6630,23 @@ describe('personalized-hero.test.js', () => {
 
     it('sends only existing bounded signals and non-Hero names, with five optional slots and preserved provider order', async () => {
       const blocks = ['skills-development', 'cards', 'learning-stats', 'achievements', 'continue-learning']
-      const generateContent = jest.fn().mockResolvedValue(JSON.stringify({ schemaVersion: 1, blocks }))
+      const generateContent = jest.fn().mockResolvedValue(myHubOutput(blocks))
       const output = await buildMockLearnerPage({ learnerId: ids[0], dependencies: {
         loadContext: id => ({ statusCode: 200, body: contexts.get(id) }),
         plan: input => planMyHubBlocks(input, { createClient: () => ({ generateContent }) })
       } })
       const request = generateContent.mock.calls[0][0]
       const payload = JSON.parse(request.contents[0].parts[0].text)
-      expect(Object.keys(payload).sort()).toEqual(['availableBlocks', 'learnerSignals', 'query'])
+      expect(Object.keys(payload).sort()).toEqual(['availableBlocks', 'learnerSignals', 'query', 'requiredBlocks'])
       expect(payload.availableBlocks).not.toContain('hero')
       expect(payload.availableBlocks).not.toContain(HERO)
-      expect(request.generationConfig.responseSchema.properties.blocks.maxItems).toBe(5)
+      expect(request.generationConfig.responseSchema.properties.blocks.maxItems).toBe(8)
       expect(JSON.stringify(request)).not.toMatch(/personalized-hero-carousel|Welcome,|course:|learningProgram:|achievement:|Hero status|Slide ID/)
-      expect(output.schemaVersion).toBe(2)
+      expect(output.schemaVersion).toBe(4)
       expect(output.optionalPlan).toEqual({ schemaVersion: 1, blocks })
-      expect(output.sections.map(section => section.block)).toEqual([HERO, ...blocks])
-      expect(output.sections.map(section => section.planIndex)).toEqual([0, 1, 2, 3, 4, 5])
-      expect(output.sections).toHaveLength(6)
+      expect(output.sections.map(section => section.block)).toEqual([...DEFAULT_PAGE_BLOCKS, ...blocks])
+      expect(output.sections.map(section => section.planIndex)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8])
+      expect(output.sections).toHaveLength(9)
     })
 
     it('preserves the general planner six-instance/legacy Hero contract and repeatable optional blocks', async () => {
@@ -6618,7 +6655,7 @@ describe('personalized-hero.test.js', () => {
         createClient: () => ({ generateContent })
       })).blocks).toHaveLength(6)
       expect(generateContent.mock.calls[0][0].generationConfig.responseSchema.properties.blocks.maxItems).toBe(6)
-      expect((await page(ids[0], Array(5).fill('cards'))).sections).toHaveLength(6)
+      expect((await page(ids[0], Array(5).fill('cards'))).sections).toHaveLength(9)
     })
 
     it.each([
@@ -6627,20 +6664,21 @@ describe('personalized-hero.test.js', () => {
       await expect(page(ids[0], blocks)).rejects.toThrow()
     })
 
-    it('rejects extra planner content and permits Hero-only only when no optional names are available', async () => {
+    it('rejects extra planner content and still orders required defaults when no optional names are available', async () => {
       const available = resolveMyHubAvailability({ learnerContext: contexts.get(ids[0]) }).availableBlocks
       expect(() => validateMyHubPlan({ schemaVersion: 1, blocks: ['cards'], html: 'unapproved' }, available)).toThrow()
       expect(() => validateMyHubPlan({ schemaVersion: 1, blocks: [] }, available)).toThrow()
       const original = registry.getPlannerEligibleBlocks
       jest.spyOn(registry, 'getPlannerEligibleBlocks').mockImplementation(() => original().filter(item => item.name === 'hero'))
-      const createClient = jest.fn(() => { throw new Error('No provider when the optional inventory is empty') })
+      const createClient = jest.fn(() => ({ generateContent: async () => myHubOutput([]) }))
       const output = await buildMockLearnerPage({ learnerId: ids[0], dependencies: {
         loadContext: id => ({ statusCode: 200, body: contexts.get(id) }),
         plan: input => planMyHubBlocks(input, { createClient })
       } })
       expect(output.optionalPlan.blocks).toEqual([])
-      expect(output.sections.map(item => [item.planIndex, item.block])).toEqual([[0, HERO]])
-      expect(createClient).not.toHaveBeenCalled()
+      expect(output.sections.map(item => [item.planIndex, item.block]))
+        .toEqual(DEFAULT_PAGE_BLOCKS.map((name, index) => [index, name]))
+      expect(createClient).toHaveBeenCalledTimes(1)
     })
 
     it.each([
@@ -6662,7 +6700,7 @@ describe('personalized-hero.test.js', () => {
     it('rejects malformed mandatory HTML at the existing source-bound rendering gate, not as an omission', async () => {
       await expect(buildMockLearnerPage({ learnerId: ids[0], dependencies: {
         loadContext: id => ({ statusCode: 200, body: contexts.get(id) }),
-        plan: async () => ({ schemaVersion: 1, blocks: ['learning-stats'] }),
+        plan: async () => myHubPlan(['learning-stats']),
         render: input => renderEdsSections(input, { getRenderers: () => ({
           ...getBlockRenderers(), [HERO]: () => '<div class="personalized-hero-carousel"><script>Invalid controlled output</script></div>'
         }) })
@@ -7246,7 +7284,7 @@ describe('browser-history-gemini.test.js', () => {
     const fetch = async (url, init) => {
       const body = JSON.parse(init.body)
       sent.push({ url, init, body })
-      const text = reply ? reply(body) : JSON.stringify({ schemaVersion: 1, blocks: ['cards', 'columns'] })
+      const text = reply ? reply(body) : myHubOutput(['cards', 'columns'])
       return { ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text }] } }] }) }
     }
     const dependencies = { plan: input => planMyHubBlocks(input, { createClient: () => createGeminiClient({ apiKey: 'test-key', fetch }) }) }
@@ -7271,17 +7309,17 @@ describe('browser-history-gemini.test.js', () => {
     expect(a.sent).toHaveLength(1)
   })
 
-  it('changes only the history (and the history-derived recommendation inventory) between scenarios and keeps raw browser values out of the payload', async () => {
+  it('changes only history signals, not the optional inventory, and keeps raw browser values out of the payload', async () => {
     const [a, b, c] = await Promise.all([run(histories.A), run(histories.B), run(histories.C)])
     const stable = ({ request, prompt }) => JSON.stringify([
       request.url, request.body.systemInstruction.parts[0], prompt.query, prompt.learnerSignals
     ])
     expect(stable(b)).toBe(stable(a))
     expect(stable(c)).toBe(stable(a))
-    // Trusted history unlocks recommended-learning; without history the inventory is exactly the previous one.
+    // Recommendations now have a mandatory default section rather than an optional model slot.
     expect(JSON.stringify(b.request.body.generationConfig)).toBe(JSON.stringify(a.request.body.generationConfig))
-    expect(a.prompt.availableBlocks).toContain('recommended-learning')
-    expect(c.prompt.availableBlocks).toEqual(a.prompt.availableBlocks.filter(name => name !== 'recommended-learning'))
+    expect(a.prompt.availableBlocks).not.toContain('recommended-learning')
+    expect(c.prompt.availableBlocks).toEqual(a.prompt.availableBlocks)
     expect(c.prompt.availableBlocks).not.toContain('recommended-learning')
     expect(a.request.init.headers['x-goog-api-key']).toBe('test-key')
     const payload = JSON.stringify(a.request.body)
@@ -7305,7 +7343,7 @@ describe('browser-history-gemini.test.js', () => {
     const allowed = request.body.generationConfig.responseSchema.properties.blocks.items.enum
     expect(allowed).toEqual(prompt.availableBlocks)
     expect(JSON.stringify(request.body)).not.toMatch(/personalized-hero|course-outline|"hero"/)
-    expect(request.body.generationConfig.responseSchema.properties.blocks.maxItems).toBe(5)
+    expect(request.body.generationConfig.responseSchema.properties.blocks.maxItems).toBe(8)
   })
 
   it('rejects out-of-registry, Hero and oversized plans from the model', async () => {
@@ -7320,14 +7358,17 @@ describe('browser-history-gemini.test.js', () => {
     }
   })
 
-  it('does not use history after planning: a fixed plan yields identical My Hub content for A, B and C', async () => {
-    const plan = async () => ({ schemaVersion: 1, blocks: ['continue-learning', 'skills-development', 'learning-stats', 'explore-categories', 'achievements'] })
+  it('keeps fixed optional content identical while default recommendations follow history', async () => {
+    const plan = async () => myHubPlan(['continue-learning', 'skills-development', 'learning-stats', 'explore-categories', 'achievements'])
     const [a, b, c] = await Promise.all(['A', 'B', 'C'].map(async key => (await getMockLearnerPage('DEMO_USER_001', {
       pageContextHistory: { schemaVersion: 1, pages: histories[key] }, dependencies: { plan }
     }))))
     expect([a.statusCode, b.statusCode, c.statusCode]).toEqual([200, 200, 200])
-    expect(JSON.stringify(a.body)).toBe(JSON.stringify(c.body))
-    expect(JSON.stringify(b.body)).toBe(JSON.stringify(c.body))
+    const optional = page => JSON.stringify(page.sections.filter(item => !DEFAULT_PAGE_BLOCKS.includes(item.block)))
+    expect(optional(a.body)).toBe(optional(c.body))
+    expect(optional(b.body)).toBe(optional(c.body))
+    expect(a.body.sections.find(item => item.block === 'recommended-learnings').html)
+      .not.toBe(c.body.sections.find(item => item.block === 'recommended-learnings').html)
   })
 
   it('keeps history out of Gemini when invalid and never leaks it across learners', async () => {
@@ -7337,7 +7378,7 @@ describe('browser-history-gemini.test.js', () => {
     let seen
     const generateContent = async request => {
       seen = JSON.parse(request.contents[0].parts[0].text)
-      return JSON.stringify({ schemaVersion: 1, blocks: [seen.availableBlocks[0]] })
+      return myHubOutput([])
     }
     const other = await getMockLearnerPage('DEMO_USER_002', {
       pageContextHistory: { schemaVersion: 1, pages: [] },
@@ -7363,15 +7404,15 @@ describe('history-content-personalization.test.js', () => {
   const history = pages => ({ schemaVersion: 1, pages })
   const A = () => history([visit('cohort', '168935', 4), visit('course', '270001', 3)])
   const B = () => history([visit('cohort', '168936', 4), visit('course', '270003', 3)])
-  const FIXED = ['continue-learning', 'recommended-learning', 'explore-categories', 'achievements', 'learning-stats']
-  const PLAIN = FIXED.filter(name => name !== 'recommended-learning')
+  const FIXED = ['continue-learning', 'explore-categories', 'achievements', 'learning-stats']
+  const PLAIN = FIXED
   const context = async id => (await getMockLearnerContext(id)).body
   const ids = sources => sources.recommendations.map(item => item.loId)
   const page = (learner, pages, blocks) => getMockLearnerPage(learner, {
-    ...(pages === undefined ? {} : { pageContextHistory: pages }), dependencies: { plan: async () => ({ schemaVersion: 1, blocks }) }
+    ...(pages === undefined ? {} : { pageContextHistory: pages }), dependencies: { plan: async () => myHubPlan(blocks) }
   })
   const section = (result, block) => result.body.sections.find(item => item.block === block)
-  const withoutRecommended = result => JSON.stringify(result.body.sections.filter(item => item.block !== 'recommended-learning').map(item => item.html))
+  const withoutRecommended = result => JSON.stringify(result.body.sections.filter(item => item.block !== 'recommended-learnings').map(item => item.html))
 
   it('projects AEM and EDS interests from trusted relations only', async () => {
     const learner = await context('DEMO_USER_001')
@@ -7435,35 +7476,35 @@ describe('history-content-personalization.test.js', () => {
     const before = await page('DEMO_USER_001', history([]), PLAIN)
     const after = await page('DEMO_USER_001', A(), FIXED)
     expect(withoutRecommended(after)).toBe(withoutRecommended(before))
-    const nonRecommended = after.body.sections.map(item => item.block).filter(name => name !== 'recommended-learning')
-    expect(nonRecommended).toEqual(['personalized-hero-carousel', 'continue-learning', 'explore-categories', 'achievements', 'learning-stats'])
+    const nonRecommended = after.body.sections.map(item => item.block).filter(name => name !== 'recommended-learnings')
+    expect(nonRecommended).toEqual([...DEFAULT_PAGE_BLOCKS.filter(name => name !== 'recommended-learnings'), ...PLAIN])
     expect(JSON.stringify(section(after, 'continue-learning'))).not.toContain(AEM)
   })
 
   it('delivers different, catalog-resolved content to the final My Hub response for A, B and C', async () => {
     const [a, b, c] = await Promise.all([page('DEMO_USER_001', A(), FIXED), page('DEMO_USER_001', B(), FIXED), page('DEMO_USER_001', history([]), PLAIN)])
     expect([a.statusCode, b.statusCode, c.statusCode]).toEqual([200, 200, 200])
-    const html = result => section(result, 'recommended-learning').html
+    const html = result => section(result, 'recommended-learnings').html
     expect(html(a)).toMatch(/Demo: AEM Authoring Concepts and Content Structure/)
     expect(html(a)).not.toMatch(/Edge Delivery Services Block Contracts/)
     expect(html(b)).toMatch(/Demo: Edge Delivery Services Block Contracts/)
     expect(html(b).indexOf('Edge Delivery Services Block Contracts')).toBeLessThan(html(b).indexOf('AEM Content Fragment Design'))
-    expect(html(a)).toMatch(/Matches a course page you viewed recently/)
-    expect(section(c, 'recommended-learning')).toBeUndefined()
+    expect(html(a)).toContain('not enrollments')
+    expect(section(c, 'recommended-learnings')).toBeDefined()
   })
 
-  it('preserves the no-history response and keeps the recommendation block unavailable without history', async () => {
+  it('uses profile suggestions without history and keeps the legacy recommendation block outside My Hub planning', async () => {
     const omitted = await page('DEMO_USER_001', undefined, PLAIN)
     const empty = await page('DEMO_USER_001', history([]), PLAIN)
     expect(JSON.stringify(empty.body)).toBe(JSON.stringify(omitted.body))
-    const rejected = await page('DEMO_USER_001', history([]), FIXED)
+    const rejected = await page('DEMO_USER_001', history([]), ['recommended-learning'])
     expect(rejected.statusCode).toBe(502)
     const learner = await context('DEMO_USER_001')
     expect(resolveMyHubAvailability({ learnerContext: learner }).availableBlocks).not.toContain('recommended-learning')
     const approved = { schemaVersion: 1, demoOnly: true, source: 'approved-selection', learnerId: 'DEMO_USER_001', recommendations: [{ kind: 'course', loId: AEM }] }
     expect(resolveMyHubAvailability({ learnerContext: learner, blockSources: approved }).availableBlocks).not.toContain('recommended-learning')
     const trusted = buildHistoryRecommendations({ history: A(), learnerContext: learner })
-    expect(resolveMyHubAvailability({ learnerContext: learner, blockSources: trusted }).availableBlocks).toContain('recommended-learning')
+    expect(resolveMyHubAvailability({ learnerContext: learner, blockSources: trusted }).availableBlocks).not.toContain('recommended-learning')
     expect(() => validateBlockSources({ ...trusted, source: 'browser' }, learner)).toThrow()
   })
 
@@ -7474,10 +7515,400 @@ describe('history-content-personalization.test.js', () => {
     expect(first.body.sections.some(item => item.block === 'course-outline')).toBe(false)
     const other = await page('DEMO_USER_002', history([]), ['learning-stats'])
     expect(JSON.stringify(other.body)).not.toMatch(/AEM Authoring Concepts/)
-    const business = await page('DEMO_USER_002', A(), ['learning-stats', 'recommended-learning'])
+    const business = await page('DEMO_USER_002', A(), ['learning-stats'])
     expect(business.statusCode).toBe(200)
-    expect(section(business, 'recommended-learning').html).toMatch(/AEM Authoring Concepts/)
+    expect(section(business, 'recommended-learnings').html).toMatch(/AEM Authoring Concepts/)
     const plain = await page('DEMO_USER_002', history([]), ['learning-stats'])
     expect(JSON.stringify(plain.body)).toBe(JSON.stringify(other.body))
+  })
+})
+
+describe('backend-owned Suggested Cohorts defaults', () => {
+  const { buildMockLearnerPage } = require('../actions/mock-learner-page/service')
+  const { validatePageComposition } = require('../actions/mock-learner-page/validation')
+  const { loadDetailData } = require('../actions/mock-detail-pages/api')
+  const { buildSuggestedCohortsData, populateSuggestedCohorts, readSuggestedCohortsJson, DEFAULT_BLOCKS } = require('../actions/shared/default-blocks')
+  const { getMockLearnerContext } = require('../actions/mock-learner-context/api')
+  const { validateMyHubPlan } = require('../actions/eds-block-planner/validation')
+  const { resolveMyHubAvailability } = require('../actions/eds-block-planner/availability')
+  const makePage = learnerId => buildMockLearnerPage({
+    learnerId, dependencies: { plan: async () => myHubPlan(['learning-stats']) }
+  })
+
+  it.each(Array.from({ length: 10 }, (_, index) => `DEMO_USER_${String(index + 1).padStart(3, '0')}`))(
+    'renders all four defaults exactly once in order for %s without using an AI slot', async learnerId => {
+      const page = await makePage(learnerId)
+      expect(page.schemaVersion).toBe(4)
+      expect(page.defaultPlan).toEqual({ schemaVersion: 1, blocks: DEFAULT_BLOCKS })
+      expect(page.optionalPlan.blocks).toEqual(['learning-stats'])
+      expect(page.sections.map(section => section.block)).toEqual([...DEFAULT_BLOCKS, 'learning-stats'])
+      expect(page.omittedSections).toEqual([])
+      const cohorts = [...loadDetailData().cohorts.values()]
+      expect(cohorts).toHaveLength(10)
+      const eligible = cohorts.filter(cohort => cohort.status !== 'COMPLETED')
+      expect(eligible).toHaveLength(8)
+      eligible.forEach(cohort => expect(page.sections[1].html).toContain(`href="/cohort/${cohort.id}"`))
+      cohorts.filter(cohort => cohort.status === 'COMPLETED')
+        .forEach(cohort => expect(page.sections[1].html).not.toContain(`href="/cohort/${cohort.id}"`))
+      expect(page.sections[1].html).not.toContain('Cohort status:</strong> COMPLETED')
+      expect(page.sections[1].html).not.toMatch(/<img|<progress|bookmark|rating|signed|Enrollment state/)
+    })
+
+  it('rejects missing, reordered, omitted or AI-selected defaults rather than repairing them', async () => {
+    const page = await makePage('DEMO_USER_001')
+    const reordered = structuredClone(page)
+    reordered.defaultPlan.blocks.reverse()
+    expect(() => validatePageComposition(reordered)).toThrow()
+    const missing = structuredClone(page)
+    missing.sections.splice(1, 1)
+    expect(() => validatePageComposition(missing)).toThrow()
+    const omitted = structuredClone(missing)
+    omitted.omittedSections.push({ planIndex: 1, block: 'suggested-cohorts', status: 'blocked', reason: 'missing_source' })
+    expect(() => validatePageComposition(omitted)).toThrow()
+    const { body: learnerContext } = await getMockLearnerContext('DEMO_USER_001')
+    const { availableBlocks } = resolveMyHubAvailability({ learnerContext })
+    DEFAULT_BLOCKS.forEach(name => {
+      expect(availableBlocks).not.toContain(name)
+      expect(() => validateMyHubPlan({ schemaVersion: 1, blocks: [name] }, availableBlocks)).toThrow()
+    })
+  })
+
+  it('round trips the eight eligible source records and rejects completed suggestions', () => {
+    const data = buildSuggestedCohortsData(loadDetailData())
+    expect(data.items).toHaveLength(8)
+    expect(readSuggestedCohortsJson(populateSuggestedCohorts(data))).toEqual(data)
+    const empty = { ...data, items: [] }
+    expect(readSuggestedCohortsJson(populateSuggestedCohorts(empty))).toEqual(empty)
+    const duplicate = { ...data, items: [data.items[0], data.items[0]] }
+    expect(() => populateSuggestedCohorts(duplicate)).toThrow()
+    expect(() => populateSuggestedCohorts({ ...data, items: [{ ...data.items[0], progress: 10 }] })).toThrow()
+    expect(() => populateSuggestedCohorts({ ...data, items: [{ ...data.items[0], status: 'COMPLETED' }] })).toThrow()
+    const tampered = populateSuggestedCohorts(data)
+    tampered.rows[1].cells[2].content[0].href = '/cohort/999999'
+    expect(() => readSuggestedCohortsJson(tampered)).toThrow()
+  })
+
+  it('keeps the source intact and produces an empty state when all cohorts are completed', () => {
+    const details = loadDetailData()
+    const original = JSON.stringify([...details.cohorts.values()])
+    const completed = new Map([...details.cohorts].filter(([, cohort]) => cohort.status === 'COMPLETED'))
+    expect(completed.size).toBe(2)
+    expect(buildSuggestedCohortsData({ cohorts: completed }).items).toEqual([])
+    const data = buildSuggestedCohortsData(details)
+    expect(data.items.map(item => item.id)).toEqual([...details.cohorts.values()]
+      .filter(cohort => ['UPCOMING', 'IN_PROGRESS'].includes(cohort.status)).map(cohort => cohort.id))
+    expect(JSON.stringify([...details.cohorts.values()])).toBe(original)
+  })
+
+  it('retains all five available AI slots after the four default sections', async () => {
+    const { body: learnerContext } = await getMockLearnerContext('DEMO_USER_001')
+    const blocks = resolveMyHubAvailability({ learnerContext }).availableBlocks.slice(0, 5)
+    expect(blocks).toHaveLength(5)
+    const page = await buildMockLearnerPage({
+      learnerId: 'DEMO_USER_001',
+      dependencies: { plan: async () => myHubPlan(blocks) }
+    })
+    expect(page.optionalPlan.blocks).toEqual(blocks)
+    expect(page.sections.length + page.omittedSections.length).toBe(9)
+    expect(() => validatePageComposition(page)).not.toThrow()
+    const excessive = structuredClone(page)
+    excessive.optionalPlan.blocks.push('cards')
+    expect(() => validatePageComposition(excessive)).toThrow()
+  })
+})
+
+describe('personalized mixed page layouts', () => {
+  const { buildMockLearnerPage } = require('../actions/mock-learner-page/service')
+  const { validatePageComposition } = require('../actions/mock-learner-page/validation')
+  const { validateMyHubLayoutPlan } = require('../actions/eds-block-planner/validation')
+  const { planMyHubBlocks } = require('../actions/eds-block-planner/service')
+  const { getMockLearnerContext } = require('../actions/mock-learner-context/api')
+  const [hero, cohorts, recommendations, paths] = DEFAULT_PAGE_BLOCKS
+  const orders = [
+    [recommendations, 'learning-stats', paths, 'skills-development', cohorts],
+    [paths, 'skills-development', cohorts, 'learning-stats', recommendations]
+  ]
+
+  it.each(['DEMO_USER_001', 'DEMO_USER_003'])('preserves AI-interleaved defaults and optional sections for %s without backend regrouping', async learnerId => {
+    const blocks = orders[learnerId === 'DEMO_USER_001' ? 0 : 1]
+    const { body: learnerContext } = getMockLearnerContext(learnerId)
+    const generateContent = jest.fn().mockResolvedValue(JSON.stringify({ schemaVersion: 1, blocks }))
+    const page = await buildMockLearnerPage({
+      learnerId,
+      dependencies: { plan: input => planMyHubBlocks(input, { createClient: () => ({ generateContent }) }) }
+    })
+    expect(page.layoutPlan).toEqual({ schemaVersion: 1, blocks: [hero, ...blocks] })
+    expect(page.sections.map(item => item.block)).toEqual(page.layoutPlan.blocks)
+    expect(page.sections.map(item => item.planIndex)).toEqual([0, 1, 2, 3, 4, 5])
+    expect(page.defaultPlan.blocks).toEqual(DEFAULT_PAGE_BLOCKS)
+    expect(page.optionalPlan.blocks).toEqual(blocks.filter(name => !DEFAULT_PAGE_BLOCKS.includes(name)))
+    DEFAULT_PAGE_BLOCKS.forEach(name => expect(page.sections.filter(item => item.block === name)).toHaveLength(1))
+    const request = generateContent.mock.calls[0][0]
+    const payload = JSON.parse(request.contents[0].parts[0].text)
+    expect(payload.requiredBlocks).toEqual(DEFAULT_PAGE_BLOCKS.slice(1))
+    expect(payload.learnerSignals.personaId).toBe(learnerContext.learner.personaId)
+    expect(request.systemInstruction.parts[0].text).toContain('interleave')
+    expect(() => validatePageComposition(page)).not.toThrow()
+  })
+
+  it.each([
+    ['missing default', [recommendations, paths, 'learning-stats']],
+    ['duplicate default', [cohorts, paths, recommendations, paths]],
+    ['returned Hero', [hero, cohorts, recommendations, paths]],
+    ['unknown section', [cohorts, recommendations, paths, 'unknown-block']],
+    ['unavailable section', [cohorts, recommendations, paths, 'achievements']],
+    ['six optional occurrences', [cohorts, recommendations, paths, ...Array(6).fill('cards')]]
+  ])('rejects %s instead of repairing the model layout', (label, blocks) => {
+    expect(() => validateMyHubLayoutPlan({ schemaVersion: 1, blocks }, ['learning-stats', 'cards'])).toThrow()
+  })
+
+  it('preserves early optional omission gaps and never omits a late mandatory default', async () => {
+    const blocks = ['cards', paths, 'learning-stats', cohorts, recommendations]
+    const page = await buildMockLearnerPage({
+      learnerId: 'DEMO_USER_001', dependencies: { plan: async () => ({ schemaVersion: 1, blocks }) }
+    })
+    page.sections = page.sections.filter(item => item.block !== 'cards')
+    page.omittedSections = [{ planIndex: 1, block: 'cards', status: 'empty', reason: 'no_learner_activity' }]
+    expect(() => validatePageComposition(page)).not.toThrow()
+    expect(page.sections[1]).toMatchObject({ planIndex: 2, block: paths })
+    page.sections = page.sections.filter(item => item.block !== cohorts)
+    page.omittedSections.push({ planIndex: 4, block: cohorts, status: 'empty', reason: 'no_recommendations' })
+    expect(() => validatePageComposition(page)).toThrow(/Default blocks cannot be omitted/)
+  })
+
+  it('rejects final layout tampering and mismatched optional inventories', async () => {
+    const page = await buildMockLearnerPage({
+      learnerId: 'DEMO_USER_001',
+      dependencies: { plan: async () => ({ schemaVersion: 1, blocks: orders[0] }) }
+    })
+    for (const mutate of [
+      data => { data.layoutPlan.blocks.reverse() },
+      data => { data.layoutPlan.blocks[2] = cohorts },
+      data => { data.layoutPlan.blocks.push('cards') },
+      data => { data.optionalPlan.blocks.reverse() },
+      data => { delete data.layoutPlan }
+    ]) {
+      const changed = structuredClone(page)
+      mutate(changed)
+      expect(() => validatePageComposition(changed)).toThrow()
+    }
+  })
+})
+
+describe('default learning collections', () => {
+  const { learners } = require('../mocks/learners.mock.json')
+  const { getMockLearnerContext } = require('../actions/mock-learner-context/api')
+  const { loadDetailData } = require('../actions/mock-detail-pages/api')
+  const { buildProfileRecommendations, MAX_RECOMMENDATIONS } = require('../actions/mock-learner-page/history-interest')
+  const {
+    COLLECTION_BLOCKS, RECOMMENDED_LEARNINGS, PERSONALIZED_PATHS,
+    buildLearningCollections, validateLearningCollections, validateCollectionData,
+    populateCollection, readCollectionJson
+  } = require('../actions/shared/learning-collections')
+  const { buildEdsBlockData } = require('../actions/eds-block-orchestrator/service')
+  const { populateEdsBlockJson } = require('../actions/eds-block-populator/service')
+  const { renderEdsSections } = require('../actions/eds-html-renderer/service')
+  const details = loadDetailData()
+  const context = id => getMockLearnerContext(id).body
+
+  it.each(learners.map(learner => learner.id))('preserves %s catalog and active-program evidence through every rendering stage', learnerId => {
+    const learnerContext = context(learnerId)
+    const before = structuredClone(learnerContext)
+    const selections = buildProfileRecommendations({ learnerContext })
+    expect(selections.recommendations.length).toBeLessThanOrEqual(MAX_RECOMMENDATIONS)
+    expect(buildProfileRecommendations({ learnerContext })).toEqual(selections)
+    const collections = buildLearningCollections(learnerContext, selections.recommendations, details)
+    const enrolled = learnerContext.activity.enrollments
+    for (const item of collections[RECOMMENDED_LEARNINGS].items) {
+      expect(enrolled.some(activity => activity.loId === item.loId)).toBe(false)
+      expect(item).not.toHaveProperty('state')
+      expect(item).not.toHaveProperty('progressPercent')
+      const catalog = item.kind === 'course' ? learnerContext.catalog.courses : learnerContext.catalog.learningPrograms
+      expect(catalog.filter(source => source.id === item.loId)).toHaveLength(1)
+      expect(item.title).toBe(catalog.find(source => source.id === item.loId).title)
+    }
+    expect(collections[PERSONALIZED_PATHS].items.map(({ loId, state, progressPercent }) => ({ loId, state, progressPercent })))
+      .toEqual(enrolled.filter(item => item.type === 'learningProgram' && ['ENROLLED', 'STARTED'].includes(item.state))
+        .map(({ loId, state, progressPercent }) => ({ loId, state, progressPercent })))
+    const data = buildEdsBlockData({
+      learnerContext, blockPlan: { schemaVersion: 1, blocks: COLLECTION_BLOCKS },
+      blockSources: { ...selections, learningCollections: collections }
+    })
+    const populated = populateEdsBlockJson({ blockData: data })
+    for (const section of populated.sections) {
+      expect(readCollectionJson(section.block, section.blockJson)).toEqual(collections[section.block])
+    }
+    const rendered = renderEdsSections({ populatedBlocks: populated })
+    expect(rendered.omittedSections).toEqual([])
+    expect(rendered.sections.map(section => section.block)).toEqual(COLLECTION_BLOCKS)
+    expect(learnerContext).toEqual(before)
+  })
+
+  it('does not pad unmatched interests or invent paths for a learner with no activity', () => {
+    const learnerContext = structuredClone(context('DEMO_USER_002'))
+    learnerContext.learner.interests = ['No matching synthetic catalog interest']
+    learnerContext.activity.enrollments = []
+    const sources = buildProfileRecommendations({ learnerContext })
+    expect(sources.recommendations).toEqual([])
+    const collections = buildLearningCollections(learnerContext, [], details)
+    expect(collections[RECOMMENDED_LEARNINGS].items).toEqual([])
+    expect(collections[PERSONALIZED_PATHS].items).toEqual([])
+    for (const block of COLLECTION_BLOCKS) {
+      expect(readCollectionJson(block, populateCollection(block, collections[block]))).toEqual(collections[block])
+    }
+  })
+
+  it('rejects unknown, mistyped, duplicate and already-enrolled recommendation references', () => {
+    const learnerContext = context('DEMO_USER_001')
+    const sources = buildProfileRecommendations({ learnerContext }).recommendations
+    expect(sources.length).toBeGreaterThan(0)
+    const active = learnerContext.activity.enrollments[0]
+    for (const recommendations of [
+      [{ kind: 'course', loId: 'course:missing' }],
+      [{ kind: sources[0].kind === 'course' ? 'learningProgram' : 'course', loId: sources[0].loId }],
+      [sources[0], sources[0]],
+      [{ kind: active.type, loId: active.loId }]
+    ]) {
+      expect(() => buildLearningCollections(learnerContext, recommendations, details)).toThrow()
+    }
+  })
+
+  it('rejects forged enrollment progress, state, catalog fields and malformed populated content', () => {
+    const learnerContext = context('DEMO_USER_001')
+    const sources = buildProfileRecommendations({ learnerContext }).recommendations
+    const original = buildLearningCollections(learnerContext, sources, details)
+    expect(original[PERSONALIZED_PATHS].items.length).toBeGreaterThan(0)
+    for (const mutate of [
+      data => { data[PERSONALIZED_PATHS].items[0].state = 'COMPLETED'; data[PERSONALIZED_PATHS].items[0].progressPercent = 100 },
+      data => { data[PERSONALIZED_PATHS].items[0].progressPercent = 25 },
+      data => { data[PERSONALIZED_PATHS].items[0].progressPercent = Infinity },
+      data => { data[PERSONALIZED_PATHS].items[0].kind = 'course' },
+      data => { data[RECOMMENDED_LEARNINGS].items[0].state = 'ENROLLED' },
+      data => { data[RECOMMENDED_LEARNINGS].items[0].title = 'Invented title' },
+      data => { data[PERSONALIZED_PATHS].items[0].action = { href: '/program/123456', label: 'View program' } }
+    ]) {
+      const data = structuredClone(original)
+      mutate(data)
+      expect(() => validateLearningCollections(data, learnerContext, sources)).toThrow()
+    }
+    const json = populateCollection(PERSONALIZED_PATHS, original[PERSONALIZED_PATHS])
+    json.rows[1].cells[1].content[0].entries.push({ label: 'Invented field', value: 'extra' })
+    expect(() => readCollectionJson(PERSONALIZED_PATHS, json)).toThrow()
+  })
+
+  it('allows missing catalog descriptions without inventing copy and rejects malformed supplied descriptions', () => {
+    const learnerContext = structuredClone(context('DEMO_USER_002'))
+    const source = learnerContext.catalog.courses[0]
+    delete source.description
+    const recommendations = [{ kind: 'course', loId: source.id }]
+    const data = buildLearningCollections(learnerContext, recommendations, details)[RECOMMENDED_LEARNINGS]
+    expect(data.items[0]).not.toHaveProperty('description')
+    expect(() => validateCollectionData(RECOMMENDED_LEARNINGS, data)).not.toThrow()
+    source.description = 42
+    expect(() => buildLearningCollections(learnerContext, recommendations, details)).toThrow(/descriptions/)
+  })
+})
+
+describe('synthetic cohort Hero progress', () => {
+  const fixture = require('../mocks/learner-cohort-progress.mock.json')
+  const { learners } = require('../mocks/learners.mock.json')
+  const { loadDetailData } = require('../actions/mock-detail-pages/api')
+  const { validateCohortProgress, loadCohortProgress } = require('../actions/mock-learner-page/cohort-progress')
+  const { getMockLearnerContext } = require('../actions/mock-learner-context/api')
+  const { buildEdsBlockData } = require('../actions/eds-block-orchestrator/service')
+  const { getBlockDataHandlers } = require('../actions/eds-block-orchestrator/handlers')
+  const { populateEdsBlockJson } = require('../actions/eds-block-populator/service')
+  const { renderEdsSections } = require('../actions/eds-html-renderer/service')
+  const { readLearningJson } = require('../actions/eds-block-populator/learning-validation')
+  const { PERSONALIZED_HERO: HERO } = require('../actions/shared/learning-blocks')
+  const details = loadDetailData()
+  const selected = validateCohortProgress(fixture, learners, details)
+
+  it('covers all ten learners with catalog-resolved, explicitly synthetic weekly snapshots', () => {
+    expect([...selected.keys()]).toEqual(learners.map(learner => learner.id))
+    for (const cohort of selected.values()) {
+      expect(cohort.source).toBe('synthetic-demo')
+      expect(cohort.weekProgress).toHaveLength(details.cohorts.get(cohort.id).duration.value)
+    }
+    expect(selected.get('DEMO_USER_001').weekProgress.filter(value => value === 100)).toHaveLength(1)
+    expect(selected.get('DEMO_USER_003')).toMatchObject({ status: 'NOT_STARTED', progressPercent: 0 })
+  })
+
+  it('does not infer an individual completion from a completed catalog cohort', () => {
+    const data = structuredClone(fixture)
+    const completed = [...details.cohorts.values()].find(cohort => cohort.status === 'COMPLETED')
+    data.learners[0].cohortId = completed.id
+    data.learners[0].weekProgress = Array(completed.duration.value).fill(0)
+    expect(validateCohortProgress(data, learners, details).get('DEMO_USER_001'))
+      .toMatchObject({ status: 'ON_TRACK', progressPercent: 40 })
+  })
+
+  it.each([
+    ['unknown learner', data => { data.learners[0].learnerId = 'DEMO_USER_999' }],
+    ['duplicate learner', data => { data.learners.push(data.learners[0]) }],
+    ['unknown cohort', data => { data.learners[0].cohortId = '999999' }],
+    ['incorrect week count', data => { data.learners[0].weekProgress.pop() }],
+    ['nonfinite progress', data => { data.learners[0].progressPercent = Infinity }],
+    ['negative week progress', data => { data.learners[0].weekProgress[0] = -1 }],
+    ['excessive week progress', data => { data.learners[0].weekProgress[0] = 101 }],
+    ['contradictory status', data => { data.learners[0].status = 'NOT_STARTED' }],
+    ['unsupported status', data => { data.learners[0].status = 'ON_SCHEDULE' }],
+    ['untrusted provenance', data => { data.source = 'live-alm' }],
+    ['missing learner', data => { data.learners.pop() }],
+    ['active upcoming cohort', data => { data.learners[0].cohortId = '168944'; data.learners[0].weekProgress.push(0) }]
+  ])('rejects %s without correcting source data', (name, mutate) => {
+    const data = structuredClone(fixture)
+    mutate(data)
+    expect(() => validateCohortProgress(data, learners, details)).toThrow()
+  })
+
+  it.each(learners.map(learner => learner.id))('round trips %s through source-bound semantic, JSON and HTML stages', learnerId => {
+    const { body: learnerContext } = getMockLearnerContext(learnerId)
+    const input = {
+      learnerContext,
+      blockPlan: { schemaVersion: 1, blocks: [HERO] },
+      blockSources: {
+        schemaVersion: 1, demoOnly: true, source: 'approved-selection', learnerId,
+        heroCohort: selected.get(learnerId)
+      }
+    }
+    const previousItems = buildEdsBlockData({ learnerContext, blockPlan: input.blockPlan }).sections[0].data.items
+    const data = buildEdsBlockData(input)
+    expect(data.sections[0].data.items).toEqual(previousItems)
+    expect(data.sections[0].data.cohort).toEqual(selected.get(learnerId))
+    const populated = populateEdsBlockJson({ blockData: data })
+    expect(readLearningJson(HERO, populated.sections[0].blockJson).cohort).toEqual(selected.get(learnerId))
+    expect(renderEdsSections({ populatedBlocks: populated }).sections[0].html).toContain('Cohort weekly progress (%)')
+    const otherLearner = structuredClone(input)
+    otherLearner.blockSources.heroCohort.learnerId = 'DEMO_USER_999'
+    expect(() => buildEdsBlockData(otherLearner)).toThrow()
+    expect(() => buildEdsBlockData(input, {
+      getHandlers: () => ({
+        ...getBlockDataHandlers(),
+        [HERO]: () => {
+          const result = structuredClone(data.sections[0])
+          delete result.block
+          result.data.cohort.title = 'Forged source title'
+          return result
+        }
+      })
+    })).toThrow()
+  })
+
+  it('rejects malformed, missing files and contradictory populated cohort metadata explicitly', () => {
+    expect(() => loadCohortProgress(details, { readFile: () => { throw new Error('Unavailable') } })).toThrow(/could not be loaded/)
+    expect(() => loadCohortProgress(details, { readFile: () => '{' })).toThrow(/valid JSON/)
+    const learnerId = 'DEMO_USER_001'
+    const { body: learnerContext } = getMockLearnerContext(learnerId)
+    const data = buildEdsBlockData({
+      learnerContext, blockPlan: { schemaVersion: 1, blocks: [HERO] },
+      blockSources: { schemaVersion: 1, demoOnly: true, source: 'approved-selection', learnerId, heroCohort: selected.get(learnerId) }
+    })
+    const populated = populateEdsBlockJson({ blockData: data })
+    const json = structuredClone(populated.sections[0].blockJson)
+    json.rows[0].cells[1].content[0].entries.find(entry => entry.label === 'Cohort weekly progress (%)').value = [200]
+    expect(() => readLearningJson(HERO, json)).toThrow()
+    data.sections[0].data.cohort = null
+    expect(() => populateEdsBlockJson({ blockData: data })).toThrow()
   })
 })

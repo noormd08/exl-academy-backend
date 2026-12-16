@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "demoOnly": true,
+  "source": "synthetic-demo",
+  "notice": "Fictional profile examples. productPreferences is mock-only and is not a verified Profile API field.",
+  "profiles": [
+    {
+      "learnerId": "DEMO_USER_011",
+      "response": {
+        "data": {
+          "role": ["User", "Business User"],
+          "roles": [],
+          "entitlements": [],
+          "interests": ["Campaign workflows"],
+          "industryInterests": ["Retail"],
+          "learningInterests": ["Customer journeys"],
+          "level": ["Beginner"],
+          "skills": ["Campaign planning"],
+          "productPreferences": [{"product": "Marketo Engage", "experienceLevel": "Beginner"}]
+        },
+        "error": null,
+        "links": [{"uri": "/api", "rel": "collection"}],
+        "status": 200
+      }
+    },
+    {
+      "learnerId": "DEMO_USER_012",
+      "response": {
+        "data": {
+          "role": ["User", "Developer"],
+          "roles": [],
+          "entitlements": [],
+          "interests": ["Experience Manager"],
+          "industryInterests": [],
+          "learningInterests": [],
+          "level": ["Intermediate"],
+          "skills": ["JavaScript"],
+          "productPreferences": [{"product": "Experience Manager", "experienceLevel": "Intermediate"}]
+        },
+        "error": null,
+        "links": [{"uri": "/api", "rel": "collection"}],
+        "status": 200
+      }
+    },
+    {
+      "learnerId": "DEMO_USER_013",
+      "response": {
+        "data": {
+          "role": ["User", "Administrator"],
+          "roles": [],
+          "entitlements": [],
+          "interests": ["Access management"],
+          "industryInterests": ["Financial services"],
+          "learningInterests": ["Configuration and permissions"],
+          "level": ["Experienced"],
+          "skills": ["Administration"],
+          "productPreferences": [{"product": "Experience Platform", "experienceLevel": "Experienced"}]
+        },
+        "error": null,
+        "links": [{"uri": "/api", "rel": "collection"}],
+        "status": 200
+      }
+    },
+    {
+      "learnerId": "DEMO_USER_014",
+      "response": {
+        "data": {
+          "role": ["User", "Business Leader"],
+          "roles": [],
+          "entitlements": [],
+          "interests": ["Digital strategy"],
+          "industryInterests": ["Healthcare"],
+          "learningInterests": ["Product adoption"],
+          "level": ["Intermediate"],
+          "skills": ["Strategic planning"],
+          "productPreferences": [{"product": "Workfront", "experienceLevel": "Intermediate"}]
+        },
+        "error": null,
+        "links": [{"uri": "/api", "rel": "collection"}],
+        "status": 200
+      }
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "demoOnly": true,
+  "source": "synthetic-demo",
+  "notice": "Fictional role-demo learners and activity; not actual learner records or official certifications.",
+  "learners": [
+    {"id": "DEMO_USER_011", "personaId": "business-user", "jobRole": "Business User", "interests": ["Marketo", "campaigns", "customer journeys"], "skills": ["Campaign planning"]},
+    {"id": "DEMO_USER_012", "personaId": "developer", "jobRole": "Developer", "interests": ["AEM", "implementation", "JavaScript"], "skills": ["JavaScript"]},
+    {"id": "DEMO_USER_013", "personaId": "administrator", "jobRole": "Administrator", "interests": ["configuration", "permissions", "Experience Platform"], "skills": ["Administration"]},
+    {"id": "DEMO_USER_014", "personaId": "business-leader", "jobRole": "Business Leader", "interests": ["Workfront", "digital strategy", "adoption"], "skills": ["Strategic planning"]}
+  ],
+  "enrollments": [
+    {"learnerId": "DEMO_USER_011", "loId": "course:demo-v2-marketo-journeys-marketo-overview", "state": "COMPLETED", "progressPercent": 100},
+    {"learnerId": "DEMO_USER_011", "loId": "course:demo-v2-marketo-journeys-marketo-lifecycle", "state": "STARTED", "progressPercent": 40},
+    {"learnerId": "DEMO_USER_011", "loId": "course:demo-v2-marketing-strategy-channel-planning", "state": "STARTED", "progressPercent": 25},
+    {"learnerId": "DEMO_USER_011", "loId": "learningProgram:demo-v2-business-analysis", "state": "ENROLLED", "progressPercent": 0},
+    {"learnerId": "DEMO_USER_012", "loId": "course:demo-v2-web-js-basics", "state": "COMPLETED", "progressPercent": 100},
+    {"learnerId": "DEMO_USER_012", "loId": "course:demo-v2-web-js-functions", "state": "STARTED", "progressPercent": 65},
+    {"learnerId": "DEMO_USER_012", "loId": "course:demo-v2-content-platforms-aem-fragments", "state": "STARTED", "progressPercent": 35},
+    {"learnerId": "DEMO_USER_012", "loId": "learningProgram:demo-v2-sql-engineering", "state": "ENROLLED", "progressPercent": 0},
+    {"learnerId": "DEMO_USER_013", "loId": "course:demo-v2-content-platforms-aep-foundations", "state": "COMPLETED", "progressPercent": 100},
+    {"learnerId": "DEMO_USER_013", "loId": "course:demo-v2-content-platforms-aep-identity", "state": "STARTED", "progressPercent": 55},
+    {"learnerId": "DEMO_USER_013", "loId": "course:demo-v2-content-platforms-aep-governance", "state": "STARTED", "progressPercent": 20},
+    {"learnerId": "DEMO_USER_013", "loId": "learningProgram:demo-v2-cloud-devops", "state": "ENROLLED", "progressPercent": 0},
+    {"learnerId": "DEMO_USER_014", "loId": "course:demo-v2-workfront-collaboration-collaboration-basics", "state": "COMPLETED", "progressPercent": 100},
+    {"learnerId": "DEMO_USER_014", "loId": "course:demo-v2-workfront-collaboration-workfront-workspaces", "state": "STARTED", "progressPercent": 45},
+    {"learnerId": "DEMO_USER_014", "loId": "course:demo-v2-experience-cloud-experience-cloud-overview", "state": "STARTED", "progressPercent": 30},
+    {"learnerId": "DEMO_USER_014", "loId": "learningProgram:demo-v2-leadership", "state": "ENROLLED", "progressPercent": 0}
+  ],
+  "awards": [
+    {"id": "achievement:role-business", "learnerId": "DEMO_USER_011", "loId": "course:demo-v2-marketo-journeys-marketo-overview", "title": "Demo award: Campaign concepts", "description": "Fictional completion award, not an official certification.", "awardedAt": "2026-11-15T12:00:00.000Z", "certificateId": "certificate:role-business", "type": "COURSE_COMPLETION", "source": "synthetic-demo"},
+    {"id": "achievement:role-developer", "learnerId": "DEMO_USER_012", "loId": "course:demo-v2-web-js-basics", "title": "Demo award: JavaScript concepts", "description": "Fictional completion award, not an official certification.", "awardedAt": "2026-11-15T12:00:00.000Z", "certificateId": "certificate:role-developer", "type": "COURSE_COMPLETION", "source": "synthetic-demo"},
+    {"id": "achievement:role-administrator", "learnerId": "DEMO_USER_013", "loId": "course:demo-v2-content-platforms-aep-foundations", "title": "Demo award: Platform concepts", "description": "Fictional completion award, not an official certification.", "awardedAt": "2026-11-15T12:00:00.000Z", "certificateId": "certificate:role-administrator", "type": "COURSE_COMPLETION", "source": "synthetic-demo"},
+    {"id": "achievement:role-leader", "learnerId": "DEMO_USER_014", "loId": "course:demo-v2-workfront-collaboration-collaboration-basics", "title": "Demo award: Collaboration concepts", "description": "Fictional completion award, not an official certification.", "awardedAt": "2026-11-15T12:00:00.000Z", "certificateId": "certificate:role-leader", "type": "COURSE_COMPLETION", "source": "synthetic-demo"}
+  ],
+  "certificates": [
+    {"id": "certificate:role-business", "learnerId": "DEMO_USER_011", "achievementId": "achievement:role-business", "issuedAt": "2026-11-15T13:00:00.000Z", "type": "SYNTHETIC_COMPLETION_RECORD", "source": "synthetic-demo"},
+    {"id": "certificate:role-developer", "learnerId": "DEMO_USER_012", "achievementId": "achievement:role-developer", "issuedAt": "2026-11-15T13:00:00.000Z", "type": "SYNTHETIC_COMPLETION_RECORD", "source": "synthetic-demo"},
+    {"id": "certificate:role-administrator", "learnerId": "DEMO_USER_013", "achievementId": "achievement:role-administrator", "issuedAt": "2026-11-15T13:00:00.000Z", "type": "SYNTHETIC_COMPLETION_RECORD", "source": "synthetic-demo"},
+    {"id": "certificate:role-leader", "learnerId": "DEMO_USER_014", "achievementId": "achievement:role-leader", "issuedAt": "2026-11-15T13:00:00.000Z", "type": "SYNTHETIC_COMPLETION_RECORD", "source": "synthetic-demo"}
+  ]
+}

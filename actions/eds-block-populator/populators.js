@@ -7,6 +7,8 @@ const learning = require('./learning-populators')
 const { PERSONALIZED_HERO } = require('../shared/learning-blocks')
 const { COURSE_OUTLINE } = require('../shared/course-outline')
 const { populateCourseOutlineBlock } = require('./course-outline')
+const { SUGGESTED_COHORTS, populateSuggestedCohorts } = require('../shared/default-blocks')
+const { COLLECTION_BLOCKS, populateCollection } = require('../shared/learning-collections')
 const SUMMARY_GROUPS = Object.freeze([
   Object.freeze({ field: 'courses', heading: 'Course activity' }),
   Object.freeze({ field: 'learningPrograms', heading: 'Learning-program activity' }),
@@ -79,7 +81,9 @@ const POPULATORS = Object.freeze({
   hero: populateHeroBlock,
   ...learning.LEARNING_POPULATORS,
   [PERSONALIZED_HERO]: learning.populatePersonalizedHeroBlock,
-  [COURSE_OUTLINE]: populateCourseOutlineBlock
+  [COURSE_OUTLINE]: populateCourseOutlineBlock,
+  [SUGGESTED_COHORTS]: populateSuggestedCohorts,
+  ...Object.fromEntries(COLLECTION_BLOCKS.map(block => [block, data => populateCollection(block, data)]))
 })
 
 function getBlockPopulators () {

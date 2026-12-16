@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "demoOnly": true,
+  "source": "synthetic-demo",
+  "notice": "Explicitly fictional per-learner cohort snapshots for Hero demonstrations. Not live ALM records, not inferred course or program enrollments. Status and overall progress are authored simulations, not calendar calculations or averages of weekly progress.",
+  "learners": [
+    { "learnerId": "DEMO_USER_001", "cohortId": "168937", "status": "ON_TRACK", "progressPercent": 40, "weekProgress": [100, 40, 0, 0, 0, 0, 0] },
+    { "learnerId": "DEMO_USER_002", "cohortId": "168943", "status": "NOT_STARTED", "progressPercent": 0, "weekProgress": [0, 0, 0, 0, 0] },
+    { "learnerId": "DEMO_USER_003", "cohortId": "168943", "status": "NOT_STARTED", "progressPercent": 0, "weekProgress": [0, 0, 0, 0, 0] },
+    { "learnerId": "DEMO_USER_004", "cohortId": "168939", "status": "NOT_STARTED", "progressPercent": 0, "weekProgress": [0, 0, 0, 0, 0, 0] },
+    { "learnerId": "DEMO_USER_005", "cohortId": "168938", "status": "ON_TRACK", "progressPercent": 60, "weekProgress": [100, 100, 100, 60, 0, 0, 0] },
+    { "learnerId": "DEMO_USER_006", "cohortId": "168937", "status": "BEHIND", "progressPercent": 20, "weekProgress": [100, 20, 0, 0, 0, 0, 0] },
+    { "learnerId": "DEMO_USER_007", "cohortId": "168943", "status": "NOT_STARTED", "progressPercent": 0, "weekProgress": [0, 0, 0, 0, 0] },
+    { "learnerId": "DEMO_USER_008", "cohortId": "168943", "status": "NOT_STARTED", "progressPercent": 0, "weekProgress": [0, 0, 0, 0, 0] },
+    { "learnerId": "DEMO_USER_009", "cohortId": "168940", "status": "NOT_STARTED", "progressPercent": 0, "weekProgress": [0, 0, 0, 0, 0, 0] },
+    { "learnerId": "DEMO_USER_010", "cohortId": "168944", "status": "NOT_STARTED", "progressPercent": 0, "weekProgress": [0, 0, 0, 0, 0, 0, 0, 0] }
+  ]
+}

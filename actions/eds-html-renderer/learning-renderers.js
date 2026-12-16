@@ -66,5 +66,5 @@ const LEARNING_RENDERERS = Object.freeze({
 module.exports = {
   renderLearningSpotlightBlock, renderLearningStatsBlock, renderContinueLearningBlock,
   renderRecommendedLearningBlock, renderLearningPathBlock, renderSkillsDevelopmentBlock,
-  renderExploreCategoriesBlock, renderAchievementsBlock, renderPersonalizedHeroBlock, renderCourseOutlineBlock, LEARNING_RENDERERS
+  renderExploreCategoriesBlock, renderAchievementsBlock, renderPersonalizedHeroBlock, renderCourseOutlineBlock, renderLearningBlock, LEARNING_RENDERERS
 }

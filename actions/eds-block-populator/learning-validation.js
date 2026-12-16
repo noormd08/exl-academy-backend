@@ -4,7 +4,7 @@ This file is licensed to you under the Apache License, Version 2.0.
 */
 
 const {
-  LEARNING_FIELDS, FACT_LABELS, PERSONALIZED_HERO, check, fields, array, text,
+  LEARNING_FIELDS, FACT_LABELS, PERSONALIZED_HERO, HERO_COHORT_LABELS, check, fields, array, text,
   titleField, thirdCell, factFields, validateLearningData, validatePersonalizedHeroData
 } = require('../shared/learning-blocks')
 
@@ -60,12 +60,19 @@ function readLearningJson (block, json) {
     fields(facts, ['type', 'entries'])
     check(facts.type === 'facts', 'Hero metadata requires named facts.')
     array(facts.entries)
-    check(facts.entries.length === 2, 'Hero metadata requires exactly schema and status.')
+    check([2, 2 + Object.keys(HERO_COHORT_LABELS).length].includes(facts.entries.length), 'Invalid Hero metadata count.')
     for (const entry of facts.entries) {
       fields(entry, ['label', 'value'])
-      const field = ['schemaVersion', 'status'].find(field => FACT_LABELS[field] === entry.label)
-      check(field && !Object.hasOwn(data, field), 'Invalid or duplicate Hero metadata.')
-      data[field] = entry.value
+      const cohortField = Object.keys(HERO_COHORT_LABELS).find(field => HERO_COHORT_LABELS[field] === entry.label)
+      if (cohortField) {
+        data.cohort ??= {}
+        check(!Object.hasOwn(data.cohort, cohortField), 'Duplicate cohort metadata.')
+        data.cohort[cohortField] = structuredClone(entry.value)
+      } else {
+        const field = ['schemaVersion', 'status'].find(field => FACT_LABELS[field] === entry.label)
+        check(field && !Object.hasOwn(data, field), 'Invalid or duplicate Hero metadata.')
+        data[field] = entry.value
+      }
     }
   }
   if (Object.hasOwn(header, 'description')) data.description = header.description

@@ -3,7 +3,7 @@ Copyright 2026 Adobe. All rights reserved.
 This file is licensed to you under the Apache License, Version 2.0.
 */
 
-const { LEARNING_FIELDS, FACT_LABELS, PERSONALIZED_HERO, titleField, thirdCell, factFields } = require('../shared/learning-blocks')
+const { LEARNING_FIELDS, FACT_LABELS, PERSONALIZED_HERO, HERO_COHORT_LABELS, titleField, thirdCell, factFields } = require('../shared/learning-blocks')
 
 function populateLearningBlock (block, data) {
   const hero = block === PERSONALIZED_HERO
@@ -12,7 +12,10 @@ function populateLearningBlock (block, data) {
   const introCells = [{ content: intro }]
   if (hero) introCells.push({ content: [{ type: 'facts', entries: [
     { label: FACT_LABELS.schemaVersion, value: data.schemaVersion },
-    { label: FACT_LABELS.status, value: data.status }
+    { label: FACT_LABELS.status, value: data.status },
+    ...(data.cohort ? Object.entries(HERO_COHORT_LABELS).map(([field, label]) => ({
+      label, value: structuredClone(data.cohort[field])
+    })) : [])
   ] }] })
   const rows = [{ cells: introCells }]
   for (const item of data.items) {

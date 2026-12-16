@@ -6,10 +6,12 @@ This file is licensed to you under the Apache License, Version 2.0.
 const assert = require('node:assert/strict')
 const {
   LEARNING_FIELDS, LEARNING_BLOCKS, HEADINGS, CATEGORIES, EVIDENCE, METRICS, EMPTY_REASONS,
-  HERO_ITEM_FIELDS, validatePersonalizedHeroData,
+  HERO_ITEM_FIELDS, validatePersonalizedHeroData, validateHeroCohort,
   LearningBlockError, check, fields, array, text, reference, action, image, validateLearningData
 } = require('../shared/learning-blocks')
 const { deriveProgramProgress, enrollmentKey } = require('../mock-learner-activity/validation')
+const { validateSuggestedCohortsData } = require('../shared/default-blocks')
+const { validateLearningCollections } = require('../shared/learning-collections')
 
 const blocked = reason => ({ status: 'blocked', reason, data: null })
 const empty = block => ({ status: 'empty', reason: EMPTY_REASONS[block], data: { items: [] } })
@@ -59,9 +61,10 @@ function selection (value, feature = false) {
 /** Trusted server-side inputs only. Provenance identifies the source, not a public authorization mechanism. */
 function validateBlockSources (value, context) {
   if (value === undefined) return null
-  fields(value, ['schemaVersion', 'demoOnly', 'source', 'learnerId'], ['feature', 'recommendations', 'learningProgramId', 'curriculum'])
+  fields(value, ['schemaVersion', 'demoOnly', 'source', 'learnerId'], ['feature', 'recommendations', 'learningProgramId', 'curriculum', 'suggestedCohorts', 'heroCohort', 'learningCollections'])
   check(value.schemaVersion === 1 && value.demoOnly === true &&
-    ['approved-selection', 'controlled-integration-test', 'history-interest-ranking'].includes(value.source) &&
+    ['approved-selection', 'controlled-integration-test', 'history-interest-ranking', 'profile-interest-ranking',
+      'ai-content-selection'].includes(value.source) &&
     value.learnerId === context.learner.id, 'Selections must identify the selected synthetic learner and explicit source.')
   if (Object.hasOwn(value, 'feature') && value.feature !== null) selection(value.feature, true)
   if (Object.hasOwn(value, 'recommendations')) {
@@ -71,6 +74,12 @@ function validateBlockSources (value, context) {
       'Explicit recommendations cannot duplicate IDs.')
   }
   if (Object.hasOwn(value, 'learningProgramId')) reference(value.learningProgramId, 'learningProgram')
+  if (Object.hasOwn(value, 'suggestedCohorts')) validateSuggestedCohortsData(value.suggestedCohorts)
+  if (Object.hasOwn(value, 'learningCollections')) validateLearningCollections(value.learningCollections, context, value.recommendations)
+  if (Object.hasOwn(value, 'heroCohort')) {
+    validateHeroCohort(value.heroCohort)
+    check(value.heroCohort.learnerId === context.learner.id, 'Cohort highlights belong to another learner.')
+  }
   if (Object.hasOwn(value, 'curriculum')) {
     fields(value.curriculum, ['dataset', 'learnerContexts'], ['selection'])
     array(value.curriculum.learnerContexts)
@@ -339,7 +348,8 @@ function buildAchievementsData ({ learnerContext } = {}) {
     : empty('achievements')
 }
 
-function resolvePersonalizedHeroData (context) {
+function resolvePersonalizedHeroData (context, blockSources) {
+  const cohort = validateBlockSources(blockSources, context)?.heroCohort
   const learning = richEvidence(context)
   const keepFields = value => Object.fromEntries(Object.entries(value).filter(([field]) => HERO_ITEM_FIELDS.includes(field)))
   const items = startedItems(context).map(item => ({ id: item.loId, kind: 'course', ...keepFields(item) }))
@@ -366,8 +376,9 @@ function resolvePersonalizedHeroData (context) {
       id: record.id, kind: 'achievement', ...keepFields(item)
     })))
   }
-  const status = items.length ? 'ready' : unavailable ? 'unavailable' : 'empty'
-  const data = { schemaVersion: 1, heading: `Welcome, ${context.learner.jobRole}`, status, items }
+  const status = items.length || cohort ? 'ready' : unavailable ? 'unavailable' : 'empty'
+  const data = { schemaVersion: cohort ? 2 : 1, heading: `Welcome, ${context.learner.jobRole}`, status, items }
+  if (cohort) data.cohort = structuredClone(cohort)
   if (status !== 'ready') data.description = status === 'empty'
     ? 'No current learning cards are available.'
     : 'Learning card evidence is unavailable in this synthetic context.'
@@ -375,14 +386,14 @@ function resolvePersonalizedHeroData (context) {
   return data
 }
 
-function buildPersonalizedHeroData ({ learnerContext } = {}) {
-  return { status: 'ready', data: resolvePersonalizedHeroData(learnerContext) }
+function buildPersonalizedHeroData ({ learnerContext, blockSources } = {}) {
+  return { status: 'ready', data: resolvePersonalizedHeroData(learnerContext, blockSources) }
 }
 
-function validatePersonalizedHeroResult (result, context) {
+function validatePersonalizedHeroResult (result, context, blockSources) {
   check(result.status === 'ready', 'The mandatory Hero cannot be omitted or hidden.')
   validatePersonalizedHeroData(result.data)
-  equal(result.data, resolvePersonalizedHeroData(context))
+  equal(result.data, resolvePersonalizedHeroData(context, blockSources))
 }
 
 /** Independent source binding uses the shared record projections, not another handler invocation. */

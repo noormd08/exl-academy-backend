@@ -4,6 +4,7 @@ This file is licensed to you under the Apache License, Version 2.0.
 */
 
 const registry = require('../eds-block-registry/registry')
+const { DEFAULT_BLOCKS } = require('../shared/default-blocks')
 
 const MAX_BLOCK_INSTANCES = 6
 const MAX_MY_HUB_OPTIONAL_BLOCKS = MAX_BLOCK_INSTANCES - 1
@@ -34,15 +35,16 @@ function parsePlan (text) {
   return plan
 }
 
-function validatePlan (plan, availableBlocks, myHub) {
+function validatePlan (plan, availableBlocks, myHub, layout = false) {
   requirePlan(plan !== null && typeof plan === 'object' && !Array.isArray(plan), 'Response must be a JSON object.')
   requirePlan(Reflect.ownKeys(plan).length === 2 && ['schemaVersion', 'blocks'].every(key =>
     Object.hasOwn(plan, key) && Object.hasOwn(Object.getOwnPropertyDescriptor(plan, key), 'value')),
   'Only schemaVersion and blocks are required and allowed.')
   requirePlan(plan.schemaVersion === 1, 'schemaVersion must be exactly 1.')
   requirePlan(Array.isArray(plan.blocks), 'blocks must be an array.')
-  const maximum = myHub ? MAX_MY_HUB_OPTIONAL_BLOCKS : MAX_BLOCK_INSTANCES
-  const minimum = myHub && (availableBlocks === undefined ||
+  const required = layout ? DEFAULT_BLOCKS.slice(1) : []
+  const maximum = (myHub ? MAX_MY_HUB_OPTIONAL_BLOCKS : MAX_BLOCK_INSTANCES) + required.length
+  const minimum = layout ? required.length : myHub && (availableBlocks === undefined ||
     (Array.isArray(availableBlocks) && availableBlocks.length === 0)) ? 0 : 1
   requirePlan(plan.blocks.length >= minimum && plan.blocks.length <= maximum,
     `blocks must contain ${minimum} to ${maximum} instances.`)
@@ -51,25 +53,27 @@ function validatePlan (plan, availableBlocks, myHub) {
   'blocks must be a dense array without extra properties.')
 
   const eligibleNames = new Set(registry.getPlannerEligibleBlocks()
-    .filter(block => !myHub || block.name !== 'hero').map(block => block.name))
+    .filter(block => !myHub || !['hero', 'recommended-learning'].includes(block.name)).map(block => block.name))
   let availableNames
   if (availableBlocks !== undefined) {
     requirePlan(Array.isArray(availableBlocks) && (myHub || availableBlocks.length > 0) &&
       new Set(availableBlocks).size === availableBlocks.length &&
       [...availableBlocks].every(name => typeof name === 'string' && eligibleNames.has(name)),
     'Current availability must contain unique exact planner-eligible names.')
-    availableNames = new Set(availableBlocks)
+    availableNames = new Set([...availableBlocks, ...required])
   }
   const seen = new Set()
   for (const [index, name] of plan.blocks.entries()) {
     requirePlan(typeof name === 'string' && name.trim().length > 0, `Block at index ${index} must be a non-empty string.`)
     const block = registry.getBlockByName(name)
     requirePlan(block !== undefined, `Block at index ${index} is not an exact registered name.`)
-    requirePlan(block.plannerEligible === true && eligibleNames.has(name), `Block at index ${index} is not planner-eligible.`)
+    requirePlan(required.includes(name) || (block.plannerEligible === true && eligibleNames.has(name)),
+      `Block at index ${index} is not planner-eligible.`)
     requirePlan(availableNames === undefined || availableNames.has(name), `Block at index ${index} is not currently available for this learner.`)
     requirePlan(!seen.has(name) || block.repeatable === true, `Block at index ${index} is not repeatable.`)
     seen.add(name)
   }
+  requirePlan(required.every(name => seen.has(name)), 'Every mandatory default block must appear exactly once.')
   return { schemaVersion: 1, blocks: [...plan.blocks] }
 }
 
@@ -83,6 +87,12 @@ function validateMyHubPlan (value, availableBlocks) {
   return validatePlan(typeof value === 'string' ? parsePlan(value) : value, availableBlocks, true)
 }
 
+/** AI orders every non-Hero default together with up to five available optional instances. */
+function validateMyHubLayoutPlan (value, availableBlocks) {
+  return validatePlan(typeof value === 'string' ? parsePlan(value) : value, availableBlocks, true, true)
+}
+
 module.exports = {
-  validateBlockPlan, validateMyHubPlan, EdsPlanValidationError, MAX_BLOCK_INSTANCES, MAX_MY_HUB_OPTIONAL_BLOCKS
+  validateBlockPlan, validateMyHubPlan, validateMyHubLayoutPlan,
+  EdsPlanValidationError, MAX_BLOCK_INSTANCES, MAX_MY_HUB_OPTIONAL_BLOCKS
 }

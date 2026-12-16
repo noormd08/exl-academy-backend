@@ -4,8 +4,9 @@ This file is licensed to you under the Apache License, Version 2.0.
 */
 
 const assert = require('node:assert/strict')
-const { LEARNING_BLOCKS, PERSONALIZED_HERO } = require('../shared/learning-blocks')
-const { LEARNING_DESCRIPTORS, HERO_DESCRIPTOR, OUTLINE_DESCRIPTOR } = require('./learning-blocks')
+const { LEARNING_BLOCKS } = require('../shared/learning-blocks')
+const { LEARNING_DESCRIPTORS, HERO_DESCRIPTOR, OUTLINE_DESCRIPTOR, COHORT_DESCRIPTOR, COLLECTION_DESCRIPTORS } = require('./learning-blocks')
+const { DEFAULT_BLOCKS } = require('../shared/default-blocks')
 const { COURSE_OUTLINE } = require('../shared/course-outline')
 
 const CATEGORIES = new Set(['content', 'layout', 'personalized', 'shell'])
@@ -352,7 +353,7 @@ const BLOCK_REGISTRY = [
       authoringDefinition: '../exl-academy/blocks/pl-todays-plan/_pl-todays-plan.json'
     }
   }
-].concat(LEARNING_DESCRIPTORS, HERO_DESCRIPTOR, OUTLINE_DESCRIPTOR)
+].concat(LEARNING_DESCRIPTORS, HERO_DESCRIPTOR, OUTLINE_DESCRIPTOR, COHORT_DESCRIPTOR, COLLECTION_DESCRIPTORS)
 
 /** Pure descriptor/policy validation; actual source existence is checked by source tests. */
 function validateBlockRegistry (registry) {
@@ -375,7 +376,7 @@ function validateBlockRegistry (registry) {
       `Invalid rendering readiness for ${block.name}`)
 
     const implementedLearning = LEARNING_BLOCKS.includes(block.name)
-    const mandatoryHero = block.name === PERSONALIZED_HERO
+    const mandatoryHero = DEFAULT_BLOCKS.includes(block.name)
     const outline = block.name === COURSE_OUTLINE
     const personalized = block.category === 'personalized' || block.name.startsWith('pl-')
     const legacyPersonalized = block.name.startsWith('pl-')
