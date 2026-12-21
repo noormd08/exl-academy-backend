@@ -141,12 +141,6 @@ describe('local Ollama provider', () => {
       const fetchImpl = jest.fn(async (url, options) => {
         const sent = JSON.parse(options.body)
         const input = JSON.parse(sent.messages[1].content)
-        expect(sent.format).toMatchObject({
-          type: 'object', required: ['sections'],
-          properties: { sections: { type: 'array', minItems: 1, maxItems: 5 } }
-        })
-        expect(sent.messages[0].content).toContain('Each section has exactly "block" and "tokens"')
-        expect(sent.messages[0].content).not.toContain('Return one JSON object per section, separated')
         const content = JSON.stringify({ sections: [{
           block: 'recommended-learnings', tokens: [input.candidates.discovery[0].token]
         }] })
@@ -160,6 +154,17 @@ describe('local Ollama provider', () => {
       expect(events.map(event => event.type)).toEqual(['section', 'section', 'done'])
       expect(events[1].block).toBe('recommended-learnings')
       expect(fetchImpl).toHaveBeenCalledTimes(1)
+      const sent = JSON.parse(fetchImpl.mock.calls[0][1].body)
+      expect(sent.format).toMatchObject({
+        type: 'object', required: ['sections'], additionalProperties: false,
+        properties: { sections: {
+          type: 'array', minItems: 1, maxItems: 5,
+          items: { required: ['block', 'tokens'], additionalProperties: false }
+        } }
+      })
+      expect(sent.messages[0].content).toContain('Each section contains')
+      expect(sent.messages[0].content).toContain('`block` and a nonempty `tokens` array')
+      expect(sent.messages[0].content).not.toContain('Return one JSON object per section, separated')
     }
   )
 

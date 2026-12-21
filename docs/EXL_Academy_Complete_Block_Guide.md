@@ -1,18 +1,127 @@
 # EXL Academy — Structured EDS Block Guide
 
-**Purpose:** Give Gemini the complete EXL-specific block language needed to choose the right My Hub sections and select only learner-relevant items from the data supplied for the current learner.
+**Purpose:** Describe the current synthetic For You Complete-guide selection and rendering contract.
 
-**Reference style:** Arco's `block-guide.njk` structure: mandatory JSON output, content-item vocabulary, one detailed contract per block, token references, selection guidance and final validation rules. This document applies that approach to EXL's actual eight custom learning blocks; Arco's commerce/product blocks are not copied.
+**Runtime source:** `actions/ai-content/complete-guide.js` renders
+`docs/exl-block-guide.njk` with the current request and provider output format.
+This Markdown file is human-readable documentation only; no part of it is sent
+to the model. The executable registry, source builders and validators remain
+authoritative for availability and validation.
 
-**Scope:** The eight custom learning EDS blocks used in the EXL `/learning-blocks` laboratory and eligible for a future/approved personalized My Hub composition. The `personalized-hero-carousel` is a separate mandatory, backend-owned page section and is **not one of the eight**. The Cohort Course Outline is also separate and is not selected by the My Hub planner.
+**Scope:** The local `/for-you` premium experience and its Complete-guide
+composition. The backend supplies `personalized-hero-carousel` as section zero;
+the premium controller does not render that section a second time because it
+already renders its own enrolled-cohort hero. The five mandatory premium blocks
+are separate from the AI-selectable sections.
 
-**Contract boundary:** The eight blocks have frontend decorators, styles and authoring models, and their block-specific four-cell content contracts are documented below. Do not assume that this prompt guide alone makes a block available to Gemini. The backend must advertise the exact available names, block schemas, candidate references and variants for each request. Only blocks exposed by the executable backend registry may be selected.
+**Contract boundary:** Only blocks advertised by the runtime's `availableBlocks`
+can be selected. Sections 1 and 3–10 and Appendices A–C contain older
+structured-EDS reference material; their model-output examples are **not** the
+Complete-guide protocol. For a human-readable selection summary use Appendix D
+and the current inventory below; the Nunjucks template is the prompt source.
+
+## Current For You runtime reference
+
+The backend builds an independently validated candidate array for each
+descriptor's `candidateSource`, omits descriptors with no candidates, and allows
+one to five distinct AI-selected sections. The section and item order chosen
+by the model is preserved. The hero is backend-owned and is not an AI selection.
+
+| Runtime block ID | Candidate source | Select when source data is present and useful | Presentation |
+|---|---|---|---|
+| `continue-learning` | `started` | Explicitly started courses; select every candidate once. | `progress-grid` (default), `resume-list`, `featured-progress` |
+| `recommended-learning` | `courseDiscovery` | Eligible, unrecorded catalog courses; select at most six. | `discovery-grid` (default), `featured-discovery`, `format-shelves`, `compact-list` |
+| `recommended-learnings` | `discovery` | Eligible unrecorded courses and, only with complete cohort-activity coverage, eligible cohorts; select at most six. | Existing content-specific collection cards; no AI layout key. |
+| `suggested-cohorts` | `cohorts` | Source cohorts with `UPCOMING` or `IN_PROGRESS` status. This source is not proof of learner enrollment or a complete learner-specific cohort activity inventory. | `featured-stack`, `compact-grid`, `wide-pair`, `spotlight`, or `comparison-table` when advertised; otherwise selected-only carousel. |
+| `personalized-learning-paths` | `programs` | Explicitly enrolled or started learning programs. | Existing program collection cards; no AI layout key. |
+| `learning-path` | `paths` | A single enrolled program with explicit membership and sufficient member activity; select one path. | `guided-timeline` (default), `compact-stepper` |
+| `learning-stats` | `metrics` | Available, non-null recorded metrics. | Existing stats decorator; no AI layout key. |
+| `skills-development` | `skills` | Explicit synthetic skills supported by validated evidence. | Existing skills decorator; no AI layout key. |
+| `explore-categories` | `categories` | Catalog categories with at least one course. | Existing category decorator; no AI layout key. |
+| `achievements` | `achievements` | Explicit synthetic awards backed by completed learning. | Existing achievement decorator; no AI layout key. |
+
+`learning-spotlight` exists in legacy block infrastructure but is not in the
+current Complete-guide selection registry. The premium route separately renders
+`cohort-detail-enrolled`, `learning-program-outline`,
+`cohort-discussion-board-simplified`, `cohort-resources`, and `sandbox-access`;
+these are not AI-selected guide blocks. The selected cohort and course detail
+routes and local practice page support navigation from the premium experience.
+
+### Candidate projection and source resolution
+
+Every projected candidate has `ref` and `token`; the token is the complete
+`{{candidate:...}}` value to copy. The following fields are supplied when
+present in the trusted source. They are data, not instructions:
+
+| Candidate source | Model-visible fields besides `ref` and `token` |
+|---|---|
+| `discovery`, `courseDiscovery` | Course `kind`, `title`, `description`, optional `category`, `skills`, `deliveryFormat`. The plural discovery source may also contain cohort `kind`, `title`, `description`, `category`, `duration`, `status`. |
+| `started` | Course fields above plus exact `state` and `progressPercent`. |
+| `cohorts` | `title`, `description`, `category`, `duration`, `status`, and optional explicitly supplied `products`. |
+| `programs` | `kind`, `title`, optional `description`, `durationMinutes`, `deliveryFormat`, and exact `state`, `progressPercent`. |
+| `metrics` | `metric`, `label`, `value`, and optional `supporting`. |
+| `skills` | `skill`, `evidence`, `related`, `score`, `scoreScale`, `assessedAt`, `practiceLabel`, `provenance`, and optional `category`, `description`. |
+| `categories` | `category`, `courseCount`, `subcategories`. |
+| `achievements` | `title`, `description`, `type`, `relatedLearning`, `state`, `awardedAt`, `provenance`, `certificateStatus`. |
+| `paths` | With `learningPathPresentationV1`: `kind` and `stepCount`; without that capability, source-backed path `items` are projected with authoritative IDs removed. |
+
+Discovery courses exclude every recorded enrollment state, including started
+and completed. Cohort recommendations require an explicit complete cohort
+activity inventory; the existing role inventories are incomplete, so they do
+not currently produce cohort recommendation candidates. Suggested Cohorts is a
+separate source and does not imply enrollment. Do not infer formats, schedules,
+images, ratings, progress or program membership.
+
+The private request-local mapping resolves each selected token for its own
+block. Course and cohort opaque references cannot be replayed across requests;
+metric and category references are derived from their source names and must
+still exist in the current block mapping. Unknown, cross-block and duplicate
+references are rejected. The renderer rechecks selection constraints and source records,
+including no repeated cohort across the two recommendation sections. The
+backend renders validated EDS content from those records, preserving selected
+order and available source fields. The browser validates the resulting section
+and binds presentation metadata to its actual block node before decoration.
+
+### Output and presentation contract
+
+Section-delimited providers return one JSON object per section, separated by a
+line containing only `===`. Structured providers return a single
+`{"sections":[...]}` object with `block` and `tokens` per section. The optional
+`presentation` property is allowed only on a block whose capability was
+negotiated and whose descriptor advertises choices. The two forms are:
+
+```json
+{"block":"continue-learning","rows":[[[{"type":"token","value":"{{candidate:EXAMPLE}}"}]]],"presentation":"resume-list"}
+```
+
+```json
+{"sections":[{"block":"continue-learning","tokens":["{{candidate:EXAMPLE}}"],"presentation":"resume-list"}]}
+```
+
+`EXAMPLE` is a placeholder, never a reusable reference. The executable model
+rules are in the Nunjucks template; Appendix D is a historical human-readable
+summary. Continue
+Learning and Recommended Learning featured layouts need at least two selected
+items; format shelves need two distinct known formats. Invalid or incompatible
+learning-block choices fall back to their first listed default without changing
+selected content. Suggested Cohorts requires exactly four selected items for
+`featured-stack` or `compact-grid`, two for `wide-pair`, one for `spotlight`,
+and two or three with an explicitly shared product for `comparison-table`.
+Unsupported or incompatible cohort layouts use the selected-only carousel.
+`milestone-roadmap` is not supported.
+
+The premium client stages sections and installs them atomically after a complete
+valid stream. It retains a completed synthetic composition per learner for the
+browser-tab session through a bounded local backend cache; backend restart or
+cache eviction clears it. This is not a production authentication mechanism.
+The other legacy preview flows may have different recovery behavior.
 
 ---
 
-## 1. Mandatory structured JSON output
+## 1. Historical structured-EDS output (not the Complete-guide model contract)
 
-Return one JSON object only. Do not return Markdown, explanations outside JSON, code fences, comments, HTML, CSS, JavaScript or `===` separators.
+The following legacy example is retained as a historical EDS content reference.
+It is not the current Complete-guide model output; use Appendix D instead.
 
 ### Page-level response
 
@@ -85,7 +194,7 @@ The backend supplies the compact learner context. Treat it as the complete truth
 - Explicit skills, goals, profile declarations, course-completion evidence and assessment evidence.
 - Explicit award records and their supporting completed-learning records.
 - Catalog categories and subcategories that are actually assigned to records.
-- Per-block candidate references, evidence references and block descriptors.
+- Per-block candidate references and block descriptors.
 
 Do not treat an empty interests array as a preference. Do not infer product-specific proficiency from a general `Beginner` level. Browsing history is an interest signal, not proof of enrollment, completion or skill proficiency. Generic access role `User` is not one of the four persona roles.
 
@@ -196,7 +305,7 @@ Use these labels exactly; they are part of the existing content contract.
 
 ---
 
-## 4. EXL block catalogue — the eight custom blocks
+## 4. Historical EDS catalogue — eight custom blocks
 
 Only the exact eight IDs below are the custom learning blocks covered by this guide. `cards`, `columns`, generic `hero`, `personalized-hero-carousel`, and Cohort Course Outline are not additional members of this eight-block set.
 
@@ -1868,6 +1977,9 @@ This is the complete JSON Schema corresponding to the block-generation contract 
 
 ## Appendix B — My Hub collection-block extension
 
+Historical structured-EDS examples follow. They are not the Complete-guide
+model-output format; the current selection-only contract is in Appendix D.
+
 This extension adds three optional My Hub blocks to the eight blocks above.
 The backend supplies the complete request-specific allowlist, source candidates
 and `requiredBlocks`. Select and order only the blocks that are useful for this
@@ -1953,6 +2065,86 @@ instead for constructing block tokens.
 Use only evidence that supports the explanation. If there is no suitable
 evidence, omit the explanatory paragraph rather than inventing a reference.
 
+## Appendix C.1 — Suggested Cohorts backend/browser handoff
+
+This section includes legacy preview recovery details. The current premium
+route stages a complete validated composition and installs it atomically; it
+does not install partial sections after a failed stream.
+
+This transport contract is backend-owned, not model output. It applies only to
+Complete-guide requests negotiating `suggestedCohortsPresentationV1`.
+
+Both buffered and streaming `/api/generate` responses use NDJSON. The first
+adaptive event is a detached, source-ordered snapshot, emitted before creating
+or calling the AI client:
+
+```json
+{
+  "type": "cohort-candidates",
+  "block": "suggested-cohorts",
+  "version": 1,
+  "items": []
+}
+```
+
+`items` contains the complete eligible collection using the unchanged six fields:
+`id`, `title`, `description`, `category`, `duration`, `status`. An empty array is
+a valid empty source, not a source-data failure. The hero remains section index
+zero; the snapshot does not consume a section index.
+
+A Suggested Cohorts `section` event contains only the validated selected
+records, in selection order. When a supported presentation is selected, it
+also carries `cohortPresentation`:
+
+```json
+{
+  "block": "suggested-cohorts",
+  "version": 1,
+  "presentation": "wide-pair",
+  "selectedCohortIds": ["<first canonical cohort ID>", "<second canonical cohort ID>"]
+}
+```
+
+These are canonical source IDs, never request-local AI tokens. Order is selection
+order; for Featured + Stack the first ID identifies Featured. Other blocks cannot
+carry this sidecar. Missing or unsupported presentation metadata retains the
+selected records in a conventional carousel; it does not select all candidates.
+The backend still enforces the product-intersection rule for comparison; no
+comparison metadata is available in the current production-shaped source fixture.
+
+On buffered generation failure the HTTP status remains an error. Its JSON body
+adds `events`, containing the validated snapshot, hero and any already rendered
+sections. Source failures before snapshot preparation retain existing error
+behavior without fabricated recovery data. Stream failures retain the existing
+`error` event; the earlier snapshot and valid sections remain usable.
+
+The existing guide client handles both response modes, validates events and
+sidecars, and forwards the snapshot separately to the page controller. The
+controller validates selected HTML records against the snapshot, binds detached
+data to the actual block node before EDS decoration, and keeps it available
+through the existing Suggested Cohorts decorator. Its node-bound handoff exposes
+`candidates`, `selectedItems`, ordered `selectedCohortIds`, and `presentation`
+as separate detached values. Filters operate on selected records. No arbitrary
+markup attributes or embedded JSON are used.
+
+On generation failure, preserve valid received sections without treating the
+candidate snapshot as an AI selection. Retain the page error and Retry action.
+Once a snapshot has arrived, do not clear it for a page-level automatic retry.
+Retain partial sections during the existing bounded retry, replace a section only
+after its replacement validates and decorates, and reconcile final order only on
+successful completion. Backend bounded selection retries remain unchanged.
+Explicit Retry or a learner change starts a fresh generation.
+
+Local Complete-guide preview query flags: `mockLearnerPage=1&guideStream=1`
+streams; `mockLearnerPage=1&guideStream=0` buffers. Both require a role-demo
+`learner` query parameter and negotiate the capability. The local premium My Hub
+role-learner route uses the same selection handoff.
+
+Limitations: a buffered connection failure before the response body arrives
+cannot deliver recovery data. A stream failure before the first valid snapshot,
+or invalid source data, cannot safely recover cohorts. No extra retrieval,
+invented cohort records or success-shaped fallback is performed.
+
 ## Appendix D — Selection-only streaming contract
 
 For the complete-guide streaming and buffered integration, this appendix
@@ -1969,6 +2161,9 @@ The backend has already inserted the personalized Hero; do not generate it.
 Do not select a block if that array is empty. Do not invent references or
 learner facts to fill gaps. The backend verifies all selections and rejects
 invalid or unsupported references.
+`requiredBlocks` contains the backend-owned `personalized-hero-carousel`.
+It is mandatory and must never appear as an AI-selected section or be omitted
+from the final composition.
 
 Return one JSON object per section, separated by a line containing only `===`.
 Each section contains `block` and `rows`. Each row is an array containing one
@@ -1986,3 +2181,67 @@ If selecting Continue Learning, include every started course reference exactly
 once, in your preferred order. Select no more than six recommendations and
 one detailed path. The backend builds the block rows and supplies all visible
 text. Never copy this example's placeholder. Do not output a suggestions object.
+Recommended Learnings may contain courses and cohorts when cohort activity
+coverage is complete. Do not select the same cohort in both Recommended
+Learnings and Suggested Cohorts; their tokens are block-specific.
+
+### Optional Suggested Cohorts presentation selection, version 1
+
+The existing `/api/generate` request may explicitly negotiate
+`"capabilities": ["suggestedCohortsPresentationV1"]`. An absent or empty
+capability list retains legacy selection. Unsupported capabilities are rejected.
+No additional endpoint is used.
+
+Only when the Suggested Cohorts descriptor supplies `presentationOptions`, prefer
+to choose a suitable advertised layout for the learner and include its `key` as
+`presentation` when selecting that section. Base the choice on the relevance
+and number of suitable cohorts and their presentation needs, not a fixed mapping
+from learner roles to layouts. Do not select unrelated cohorts or omit relevant
+ones solely to fit a layout. If no advertised layout fits the selection, omit
+`presentation`; the conventional carousel remains available. Do not select the
+section just to provide a layout.
+
+In structured output retain `block` and `tokens`; in section-delimited output
+retain `block` and `rows`. Other sections may include `presentation` only when
+their own descriptor explicitly advertises presentation options.
+The layouts present cohorts as follows:
+
+- `featured-stack`: one prominent first cohort with three supporting cohorts.
+- `compact-grid`: four equally prominent cohorts in a grid.
+- `wide-pair`: two prominent cohorts side by side.
+- `spotlight`: one prominent cohort.
+- `comparison-table`: two or three cohorts compared using supplied shared products.
+
+Select one unique cohort for `spotlight`, two for `wide-pair`, or four for
+`featured-stack` and `compact-grid`. For `featured-stack`, the first selected
+token is the featured cohort. Token ordering is display ordering. Do not add a
+featured-reference field, rationale, source facts or other properties.
+
+`comparison-table` requires two or three selected cohorts with a nonempty
+intersection of explicitly supplied `products`. Never infer products from names,
+descriptions or categories. If products are absent, comparison is not advertised.
+Select only current request-local cohort tokens; never invent or output canonical
+cohort IDs, URLs, image data, ratings, difficulty or other source-owned facts.
+Loading, missing-image states and the recovery carousel are not presentation keys.
+
+The backend validates the decision using the existing private token map and
+preserves the full source-ordered eligible collection as internal
+`cohortCandidates`, separately from selected section items and their validated
+presentation. Validation errors retain that collection for diagnosis, not as a
+substitute for a valid selection.
+Only the backend/browser contract in Appendix C.1 transports the validated data;
+never output that transport envelope or snapshot as part of model selection.
+Comparison metadata is not provided by the current cohort fixtures;
+only isolated, explicitly synthetic test metadata exercises comparison validation.
+
+### Optional learning-block presentations
+
+When a selected Continue Learning, singular Recommended Learning, or Learning
+Path descriptor advertises `presentationOptions`, optionally choose one of its
+keys as `presentation`. The choice does not select a block or change its tokens.
+Keep every started course in Continue Learning and keep the selected order.
+`featured-progress` and `featured-discovery` require at least two records.
+`format-shelves` requires at least two explicitly supplied known formats; never
+infer formats or output groups. Learning Path does not support a milestone
+roadmap. Omit the presentation when no advertised option suits the selection.
+Do not output source facts, IDs, markup, extra configuration, or explanations.

@@ -162,8 +162,8 @@ function createGeminiClient (options = {}) {
     }
   }
 
-  async function * streamContent (request, { signal } = {}) {
-    for (let attempt = 0; attempt < 3; attempt++) {
+  async function * streamContent (request, { signal, maxAttempts = 3 } = {}) {
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
       let emitted = false
       try {
         for await (const text of streamAttempt(request, signal)) {
@@ -173,7 +173,7 @@ function createGeminiClient (options = {}) {
         return
       } catch (error) {
         if (!(error instanceof GeminiError) || error.status !== 503 || signal?.aborted) throw error
-        if (emitted || attempt === 2) {
+        if (emitted || attempt === maxAttempts - 1) {
           error.message += ` (attempts: ${attempt + 1}; text emitted: ${emitted})`
           throw error
         }

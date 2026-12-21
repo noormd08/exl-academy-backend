@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "demoOnly": true,
+  "source": "synthetic-cohort-activity",
+  "learners": [
+    { "learnerId": "DEMO_USER_011", "enrolledCohortIds": null, "startedCohortIds": null, "completedCohortIds": null, "inventoryComplete": false },
+    { "learnerId": "DEMO_USER_012", "enrolledCohortIds": null, "startedCohortIds": null, "completedCohortIds": null, "inventoryComplete": false },
+    { "learnerId": "DEMO_USER_013", "enrolledCohortIds": null, "startedCohortIds": null, "completedCohortIds": null, "inventoryComplete": false },
+    { "learnerId": "DEMO_USER_014", "enrolledCohortIds": null, "startedCohortIds": null, "completedCohortIds": null, "inventoryComplete": false }
+  ]
+}

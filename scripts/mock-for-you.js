@@ -15,9 +15,10 @@ const { EdsPlanValidationError } = require('../actions/eds-block-planner/validat
 const { TextGenerationError } = require('../actions/shared/text-generation-error')
 const { validatePageContextHistory } = require('../actions/mock-learner-page/page-context')
 const { buildCompleteGuideEvents, streamCompleteGuideEvents } = require('../actions/ai-content/complete-guide-page')
-const { GuideReferenceError } = require('../actions/ai-content/complete-guide')
+const { GuideReferenceError, validateGuideCapabilities, COHORT_PRESENTATION_CAPABILITY } = require('../actions/ai-content/complete-guide')
 const { GuideFormatError } = require('../actions/ai-content/section-stream')
 const { loadRoleContext } = require('../actions/mock-profile/context')
+const { getPremiumHubData, personalizePremiumWelcome } = require('../actions/mock-learner-page/premium-hub')
 
 const personas = [
   {
@@ -252,8 +253,9 @@ async function generatePage (personaId, query, options = {}) {
   }
 }
 
-function createServer ({ generate = generatePage, getContext = getMockLearnerContext, getPage = getMockLearnerPage, getCohort = getMockCohortDetail, getCourse = getMockCourseDetail, generateGuide = buildCompleteGuideEvents, streamGuide = streamCompleteGuideEvents } = {}) {
+function createServer ({ generate = generatePage, getContext = getMockLearnerContext, getPage = getMockLearnerPage, getCohort = getMockCohortDetail, getCourse = getMockCourseDetail, generateGuide = buildCompleteGuideEvents, streamGuide = streamCompleteGuideEvents, premiumWelcomeDependencies } = {}) {
   const allowedOrigins = new Set(['http://localhost:3000', 'http://127.0.0.1:3000'])
+  const previewCompositions = new Map()
   return http.createServer(async (req, res) => {
     const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', Vary: 'Origin' }
     const send = (status, body) => {
@@ -270,6 +272,29 @@ function createServer ({ generate = generatePage, getContext = getMockLearnerCon
     } catch {
       return send(400, { error: 'Invalid request path.' })
     }
+    const premiumRoute = path.match(/^\/api\/mock\/learners\/(DEMO_USER_\d{3})\/premium-hub(\/welcome)?$/)
+    if (premiumRoute) {
+      const method = premiumRoute[2] ? 'POST' : 'GET'
+      if (req.method === 'OPTIONS') {
+        headers['Access-Control-Allow-Methods'] = `${method}, OPTIONS`
+        headers['Access-Control-Allow-Headers'] = 'Content-Type'
+        return send(204)
+      }
+      if (req.method !== method) return send(405, { error: 'Method not allowed.' })
+      try {
+        if (!premiumRoute[2]) return send(200, getPremiumHubData(premiumRoute[1]))
+        const controller = new AbortController()
+        res.on('close', () => { if (!res.writableEnded) controller.abort() })
+        const result = await personalizePremiumWelcome(premiumRoute[1], {
+          ...premiumWelcomeDependencies, signal: controller.signal
+        })
+        if (controller.signal.aborted) return
+        return send(200, result)
+      } catch (error) {
+        console.error('[premium-hub] Demo data could not be loaded.')
+        return send(error.status === 404 ? 404 : 500, { error: 'Premium My Hub demo data is unavailable.' })
+      }
+    }
     if (path === '/api/generate') {
       if (req.method === 'OPTIONS') {
         headers['Access-Control-Allow-Methods'] = 'POST, OPTIONS'
@@ -281,18 +306,25 @@ function createServer ({ generate = generatePage, getContext = getMockLearnerCon
       if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] || '')) {
         return send(415, { error: 'Content-Type must be application/json.' })
       }
+      let adaptiveCohorts = false
       try {
         const payload = await readJsonBody(req)
-        if (Object.keys(payload).some(key => !['learnerId', 'query', 'context', 'profile', 'stream'].includes(key)) ||
+        if (Object.keys(payload).some(key => !['learnerId', 'query', 'context', 'profile', 'stream', 'capabilities', 'previewSession'].includes(key)) ||
           typeof payload.learnerId !== 'string' || !/^DEMO_USER_0(?:11|12|13|14)$/.test(payload.learnerId) ||
           (Object.hasOwn(payload, 'query') && (typeof payload.query !== 'string' || !payload.query.trim())) ||
-          (payload.stream !== undefined && typeof payload.stream !== 'boolean')) {
+          (payload.stream !== undefined && typeof payload.stream !== 'boolean') ||
+          (payload.previewSession !== undefined && (typeof payload.previewSession !== 'string' ||
+            !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(payload.previewSession) ||
+            payload.stream !== true || !Object.hasOwn(payload, 'profile')))) {
           throw error(400, 'Supply a synthetic role learnerId and an optional query.')
         }
+        const capabilities = validateGuideCapabilities(payload.capabilities)
+        adaptiveCohorts = capabilities.includes(COHORT_PRESENTATION_CAPABILITY)
         const input = {
           learnerId: payload.learnerId,
           ...(Object.hasOwn(payload, 'query') ? { query: validateRecommendationQuery(payload.query) } : {}),
-          ...(Object.hasOwn(payload, 'context') ? { context: validatePageContextHistory(payload.context) } : {})
+          ...(Object.hasOwn(payload, 'context') ? { context: validatePageContextHistory(payload.context) } : {}),
+          ...(Object.hasOwn(payload, 'capabilities') ? { capabilities } : {})
         }
         if (Object.hasOwn(payload, 'profile')) {
           const roleContext = loadRoleContext(payload.learnerId)
@@ -300,14 +332,48 @@ function createServer ({ generate = generatePage, getContext = getMockLearnerCon
           input.roleContext = roleContext
         }
         if (payload.stream === true) {
+          const cacheKey = payload.previewSession === undefined ? null
+            : JSON.stringify([payload.previewSession, input.learnerId, input.query ?? null, capabilities])
+          const cached = cacheKey ? previewCompositions.get(cacheKey) : undefined
+          if (cached) {
+            previewCompositions.delete(cacheKey)
+            previewCompositions.set(cacheKey, cached)
+          }
           const controller = new AbortController()
           res.on('close', () => { if (!res.writableEnded) controller.abort() })
           headers['Content-Type'] = 'application/x-ndjson; charset=utf-8'
+          headers['X-Accel-Buffering'] = 'no'
           res.writeHead(200, headers)
+          res.flushHeaders?.()
           try {
-            for await (const event of streamGuide({ ...input, signal: controller.signal })) {
+            const events = cached ?? streamGuide({ ...input, signal: controller.signal })
+            const completed = []
+            let size = 0
+            for await (const event of events) {
               if (controller.signal.aborted) return
-              res.write(`${JSON.stringify(event)}\n`)
+              const line = `${JSON.stringify(event)}\n`
+              if (cacheKey && !cached) {
+                completed.push(event)
+                size += Buffer.byteLength(line)
+                if (size > 6000000) throw new EdsPlanValidationError('The preview composition is too large to retain.')
+              } else if (res.write(line) === false) {
+                await require('node:events').once(res, 'drain', { signal: controller.signal })
+              }
+            }
+            if (cacheKey && !cached) {
+              if (completed.at(-1)?.type !== 'done') {
+                throw new EdsPlanValidationError('The preview composition did not complete.')
+              }
+              if (!previewCompositions.has(cacheKey)) {
+                if (previewCompositions.size >= 100) previewCompositions.delete(previewCompositions.keys().next().value)
+                previewCompositions.set(cacheKey, structuredClone(completed))
+              }
+              for (const event of previewCompositions.get(cacheKey)) {
+                if (controller.signal.aborted) return
+                if (res.write(`${JSON.stringify(event)}\n`) === false) {
+                  await require('node:events').once(res, 'drain', { signal: controller.signal })
+                }
+              }
             }
           } catch (err) {
             if (controller.signal.aborted) return
@@ -330,18 +396,19 @@ function createServer ({ generate = generatePage, getContext = getMockLearnerCon
         res.writeHead(200, headers)
         return res.end(`${events.map(event => JSON.stringify(event)).join('\n')}\n`)
       } catch (err) {
+        const recovery = adaptiveCohorts && Array.isArray(err.guideEvents) ? { events: err.guideEvents } : {}
         if (err.code === 'SYNTHETIC_PROFILE_MISMATCH') return send(400, { error: err.message, code: err.code })
-        if ([400, 413].includes(err.status)) return send(err.status, { error: err.message })
+        if ([400, 413].includes(err.status)) return send(err.status, { error: err.message, ...recovery })
         if (err.code === 'EDS_QUERY_INVALID') return send(400, { error: 'Invalid query.' })
         if (err.code === 'ROLE_LEARNER_UNKNOWN') return send(404, { error: 'Unknown synthetic role learner.' })
-        if (err instanceof EdsPlanValidationError) return send(502, { error: 'The AI service returned an invalid guide response.' })
+        if (err instanceof EdsPlanValidationError) return send(502, { error: 'The AI service returned an invalid guide response.', ...recovery })
         if (err instanceof TextGenerationError) {
           const status = [429, 503].includes(err.status) ? err.status : 502
           const label = err.provider === 'copilot' ? 'Copilot' : 'Gemini'
-          return send(status, { error: `${label} guide generation is unavailable.` })
+          return send(status, { error: `${label} guide generation is unavailable.`, ...recovery })
         }
         console.error('[complete-guide] generation:failed')
-        return send(500, { error: 'Unable to generate the synthetic page.' })
+        return send(500, { error: 'Unable to generate the synthetic page.', ...recovery })
       }
     }
     const pageRoute = path.match(/^\/api\/mock\/learners\/([^/]+)\/page$/)

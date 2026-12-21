@@ -1,5 +1,5 @@
 const { isDeepStrictEqual } = require('node:util')
-const { check, fields, array, text, reference, action } = require('./learning-blocks')
+const { check, fields, array, text, date, reference, action } = require('./learning-blocks')
 
 const RECOMMENDED_LEARNINGS = 'recommended-learnings'
 const PERSONALIZED_PATHS = 'personalized-learning-paths'
@@ -13,8 +13,9 @@ const COLLECTION_NOTICES = Object.freeze({
   [PERSONALIZED_PATHS]: 'Existing program enrollments; not live ALM or separately authored custom learning paths.'
 })
 const COLLECTION_LABELS = Object.freeze({
-  kind: 'Kind', loId: 'Learning object ID', durationMinutes: 'Duration (minutes)',
-  state: 'State', progressPercent: 'Progress (%)'
+  kind: 'Kind', loId: 'Learning object ID', durationMinutes: 'Duration (minutes)', deliveryFormat: 'Learning format',
+  category: 'Category', duration: 'Duration', cohortStatus: 'Cohort status',
+  startDate: 'Start date', endDate: 'End date', state: 'State', progressPercent: 'Progress (%)'
 })
 
 function validateCollectionData (block, data) {
@@ -27,15 +28,31 @@ function validateCollectionData (block, data) {
   const ids = new Set()
   for (const item of data.items) {
     fields(item, ['kind', 'loId', 'title'],
-      ['description', 'durationMinutes', 'state', 'progressPercent', 'action'])
-    check(['course', 'learningProgram'].includes(item.kind), 'Invalid collection learning kind.')
-    reference(item.loId, item.kind)
+      ['description', 'durationMinutes', 'deliveryFormat', 'category', 'duration', 'cohortStatus',
+        'startDate', 'endDate', 'state', 'progressPercent', 'action'])
+    check(['course', 'learningProgram', 'cohort'].includes(item.kind), 'Invalid collection learning kind.')
+    if (item.kind === 'cohort') check(/^cohort:\d{6}$/.test(item.loId), 'Invalid cohort reference.')
+    else reference(item.loId, item.kind)
     check(!ids.has(item.loId), 'Duplicate collection learning reference.')
     ids.add(item.loId)
     text(item.title)
     if (Object.hasOwn(item, 'description')) text(item.description)
     if (Object.hasOwn(item, 'durationMinutes')) {
       check(Number.isFinite(item.durationMinutes) && item.durationMinutes >= 0, 'Invalid catalog duration.')
+    }
+    if (Object.hasOwn(item, 'deliveryFormat')) {
+      if (item.kind === 'cohort') text(item.deliveryFormat)
+      else check(['On-Demand', 'VILT', 'Instructor-Led', 'Blended'].includes(item.deliveryFormat), 'Invalid learning format.')
+    }
+    const cohortFields = ['category', 'duration', 'cohortStatus', 'startDate', 'endDate']
+    if (item.kind === 'cohort') {
+      check(block === RECOMMENDED_LEARNINGS && ['UPCOMING', 'IN_PROGRESS'].includes(item.cohortStatus),
+        'Cohort recommendations require eligible source status.')
+      for (const field of ['category', 'duration']) if (Object.hasOwn(item, field)) text(item[field])
+      for (const field of ['startDate', 'endDate']) if (Object.hasOwn(item, field)) date(item[field])
+      if (item.startDate && item.endDate) check(item.startDate <= item.endDate, 'Invalid cohort schedule.')
+    } else {
+      check(cohortFields.every(field => !Object.hasOwn(item, field)), 'Cohort facts require a cohort.')
     }
     if (block === PERSONALIZED_PATHS) {
       check(item.kind === 'learningProgram' && ['ENROLLED', 'STARTED'].includes(item.state) &&
@@ -49,9 +66,12 @@ function validateCollectionData (block, data) {
     }
     if (Object.hasOwn(item, 'action')) {
       action(item.action)
-      check(item.kind === 'course' && /^\/course\/\d{6}$/.test(item.action.href) &&
-        item.action.label === 'View course', 'Only verified course-detail links are supported.')
+      check((item.kind === 'course' && /^\/course\/\d{6}$/.test(item.action.href) &&
+        item.action.label === 'View course') || (item.kind === 'cohort' &&
+        item.action.href === `/cohort/${item.loId.slice('cohort:'.length)}` &&
+        item.action.label === 'View cohort'), 'Only verified detail links are supported.')
     }
+    if (item.kind === 'cohort') check(Object.hasOwn(item, 'action'), 'Cohort recommendations require a destination.')
   }
   return data
 }
@@ -67,15 +87,30 @@ function joined (context, kind, loId) {
   return {
     kind, loId, title: item.title,
     ...(typeof item.description === 'string' && item.description.trim() ? { description: item.description } : {}),
-    ...(Object.hasOwn(item, 'durationMinutes') ? { durationMinutes: item.durationMinutes } : {})
+    ...(Object.hasOwn(item, 'durationMinutes') ? { durationMinutes: item.durationMinutes } : {}),
+    ...(Object.hasOwn(item, 'deliveryFormat') ? { deliveryFormat: item.deliveryFormat } : {})
   }
 }
 
-function buildLearningCollections (context, recommendations, details) {
+function buildLearningCollections (context, recommendations, details, eligibleCohorts = new Set()) {
   array(recommendations)
   const active = new Set(context.activity.enrollments.map(item => item.loId))
   const suggestions = recommendations.map(selection => {
     check(!active.has(selection.loId), 'Recommendations cannot repeat enrolled or completed learning.')
+    if (selection.kind === 'cohort') {
+      const id = typeof selection.loId === 'string' && selection.loId.startsWith('cohort:')
+        ? selection.loId.slice('cohort:'.length) : ''
+      const cohort = details.cohorts?.get(id)
+      check(eligibleCohorts.has(id) && cohort && ['UPCOMING', 'IN_PROGRESS'].includes(cohort.status),
+        'Cohort recommendation lacks complete eligible activity evidence.')
+      return {
+        kind: 'cohort', loId: `cohort:${id}`, title: cohort.title, description: cohort.shortDescription,
+        category: cohort.category, duration: `${cohort.duration.value} ${cohort.duration.unit}`,
+        cohortStatus: cohort.status, deliveryFormat: cohort.deliveryFormat,
+        startDate: cohort.startDate, endDate: cohort.endDate,
+        action: { href: `/cohort/${id}`, label: 'View cohort' }
+      }
+    }
     const item = joined(context, selection.kind, selection.loId)
     if (item.kind === 'course') {
       const routes = [...details.courses.values()].filter(course => course.catalogCourseId === item.loId)

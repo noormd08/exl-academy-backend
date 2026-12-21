@@ -5,7 +5,8 @@
   "dependencies": {
     "@adobe/aio-sdk": "^6",
     "@adobe/generator-app-events-generic": "^2.0.1",
-    "@microsoft/copilot-sdk": "2.0.14"
+    "@microsoft/copilot-sdk": "2.0.14",
+    "nunjucks": "^3.2.4"
   },
   "devDependencies": {
     "dotenv": "^16.3.1",

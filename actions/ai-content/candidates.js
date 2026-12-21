@@ -58,6 +58,7 @@ function buildCandidates (profile, context) {
     return {
       ref, loId: item.id, purpose, evidenceRef: catalogEvidence.ref,
       title: item.title, description: item.description.slice(0, 500),
+      ...(item.deliveryFormat ? { deliveryFormat: item.deliveryFormat } : {}),
       ...(item.category ? { category: item.category } : {}),
       ...(Array.isArray(item.skills) ? { skills: item.skills.slice(0, 8) } : {})
     }

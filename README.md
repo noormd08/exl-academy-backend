@@ -52,11 +52,14 @@ selection boundaries; it does not enable model selection of individual cohort,
 program, metric, skill, category or award records. Restart the backend after
 editing the guide.
 
-The separate `actions/ai-content/complete-guide.js` module starts the migration
-[To the Complete block guide](docs/EXL_Academy_Complete_Block_Guide.md). It
-builds role-specific requests and resolves request-local item tokens
-using the guide's role-selection guidance and selection-only contract; the
-older, incompatible output examples are not sent to the model. The model outputs Arco-style section
+The separate `actions/ai-content/complete-guide.js` module renders
+[`docs/exl-block-guide.njk`](docs/exl-block-guide.njk) for each request and
+provider output format. The [Markdown guide](docs/EXL_Academy_Complete_Block_Guide.md)
+is human-readable documentation only; it is not loaded into the AI prompt.
+The module builds role-specific requests and resolves request-local item tokens.
+The template follows Arco's block-catalogue and examples style, but uses EXL's
+own selection-only response contract and its backend-owned Hero.
+The model outputs Arco-style section
 objects with `block` and `rows`, separated by `===`; the EXL rows contain only
 source tokens, not model-authored text. The stream parser also accepts JSON
 wrapped in Markdown code fences and harmless token-row nesting variations,
@@ -228,6 +231,23 @@ silently switching providers. Local model output still passes the existing
 block and source-reference validation. No quality or latency guarantee is made.
 The default provider remains Gemini when `LLM_PROVIDER` is unset.
 
+Complete-guide Recommended Learnings can mix source-backed courses and cohorts.
+The separate `mocks/role-cohort-activity.mock.json` inventory records cohort
+activity coverage for each role learner. Incomplete or missing coverage excludes
+all cohorts from recommendations; complete inventories exclude every enrolled,
+started or completed cohort. The current inventories are explicitly incomplete.
+Suggested Cohorts retains its independent existing eligibility and presentation
+contract. Selecting the same cohort in both sections rejects the composition.
+
+Complete-guide clients may additionally negotiate `continueLearningPresentationV1`,
+`recommendedLearningPresentationV1`, and `learningPathPresentationV1`. Available
+blocks advertise their supported keys; each selected block may optionally choose
+one. The server resolves request-local tokens and validates presentation
+compatibility against the selected trusted records. Missing, invalid or
+incompatible choices use the block default without expanding the selection.
+The singular Recommended Learning block remains course-only, and Learning Path
+does not advertise a milestone roadmap.
+
 For complete-guide generation, Ollama receives a structured JSON selection schema.
 The backend buffers the selection, validates its block and source tokens, and
 emits the existing section events; the Hero can appear before the selection is
@@ -239,6 +259,49 @@ Copilot is a manual fallback only. To switch, stop the backend and restart with:
 ```sh
 LLM_PROVIDER=copilot COPILOT_AUTH=cli COPILOT_MODEL=auto npm run start:mock-for-you
 ```
+
+## Local Premium My Hub reconstruction adapter
+
+The existing local server also exposes:
+
+- `GET /api/mock/learners/{demoId}/premium-hub`: source-backed demo view model;
+  never calls an AI provider.
+- `POST /api/mock/learners/{demoId}/premium-hub/welcome`: one text-only operation
+  through the configured provider, with no learner question or client context.
+  Returns `status: personalized` and `text`, or explicit `status: fallback`,
+  `text: null` and a reason if generation is unavailable or invalid.
+
+The adapter in `actions/mock-learner-page/premium-hub.js` and
+`premium-hub-scenarios.js` reuses `getMockLearnerContext`, `loadRoleContext`,
+`buildMockLearnerContext`, `deriveProgramProgress` and `projectLearnerCurriculum`.
+It permits only `DEMO_USER_001` and `DEMO_USER_011`–`014`.
+`mocks/premium-hub.mock.json` supplies distinct fictional names and complete
+four-week scenarios for all five users. Each has six existing catalog member
+courses, explicitly supplied course activity and fictional practice modules,
+two discussions, two local downloads and a sandbox demonstration state.
+The adapter checks exact catalog membership/order and explicit week bindings,
+rebuilds a detached learner context, and validates the bound curriculum using
+the existing service. Program percentages use `course-progress-mean-v1`; supplied
+week percentages must match their course records. These extra activity records
+apply only to the Premium My Hub demo; existing fixtures and other modes are unchanged.
+ALM roles are unknown/empty in these synthetic contexts, not derived from ExL
+persona roles. The configured ALM token owner's identity is never mixed in.
+
+The AI chooses a welcome message from exact, source-bound forms using declared
+interests, goals or activity titles; arbitrary factual prose is not accepted.
+This intentionally bounded approach cannot modify a name, cohort, progress,
+permission or curriculum. Provider failures are logged and return a default-copy
+outcome without preventing the separate data endpoint from rendering.
+
+Discussion/resource examples are explicitly synthetic, not imported production
+records. The local TXT workbooks live in the frontend. Available mock sandbox
+states can open only `/drafts/premium-sandbox.html`, an unprotected exercise page;
+provisioning/denied examples have no URL or access. No real sandbox is provisioned
+or authorized. Production profile, discussion, resource, launch and sandbox
+integrations remain unimplemented.
+The original `/api/generate` and existing catalog/fixtures remain unchanged.
+
+Run `npx jest --runInBand --runTestsByPath test/premium-hub.test.js`.
 
 ## Optional GitHub Copilot text provider
 

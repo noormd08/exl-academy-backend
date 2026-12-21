@@ -1,0 +1,148 @@
+{
+  "schemaVersion": 1,
+  "demoOnly": true,
+  "source": "synthetic-demo",
+  "notice": "Fictional My Hub scenarios and names, not real learner identities, ALM curricula or access entitlements. Each learner authors their own fictional discussion previews. Modules are explicitly authored local practice units, not catalog module definitions.",
+  "learners": [
+    {
+      "learnerId": "DEMO_USER_001",
+      "name": "Alex Morgan",
+      "programId": "learningProgram:demo-v2-web",
+      "weeks": [
+        {"title": "Week 1: JavaScript foundations", "status": "COMPLETED", "progressPercent": 100},
+        {"title": "Week 2: Functions and browser events", "status": "COMPLETED", "progressPercent": 100},
+        {"title": "Week 3: React interfaces", "status": "IN_PROGRESS", "progressPercent": 22.5},
+        {"title": "Week 4: Testing and review", "status": "NOT_STARTED", "progressPercent": 0}
+      ],
+      "courses": [
+        {"loId": "course:demo-v2-web-js-basics", "state": "COMPLETED", "progressPercent": 100, "week": 1, "modules": [{"title": "Values and control-flow practice", "status": "COMPLETED", "progressPercent": 100, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-web-js-functions", "state": "COMPLETED", "progressPercent": 100, "week": 2, "modules": [{"title": "Reusable function exercise", "status": "COMPLETED", "progressPercent": 100, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-web-dom-events", "state": "COMPLETED", "progressPercent": 100, "week": 2, "modules": [{"title": "Browser event walkthrough", "status": "COMPLETED", "progressPercent": 100, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-web-react-components", "state": "STARTED", "progressPercent": 45, "week": 3, "modules": [{"title": "Component composition exercise", "status": "IN_PROGRESS", "progressPercent": 45, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-web-react-state", "state": "ENROLLED", "progressPercent": 0, "week": 3, "modules": [{"title": "State update practice", "status": "NOT_STARTED", "progressPercent": 0, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-web-web-testing", "state": "ENROLLED", "progressPercent": 0, "week": 4, "modules": [{"title": "Interface acceptance checks", "status": "NOT_STARTED", "progressPercent": 0, "deliveryFormat": "On-Demand"}]}
+      ],
+      "discussions": [
+        {"subject": "Component boundaries", "description": "Fictional discussion: how would you split a reusable component from page-specific wiring?", "commentCount": 4},
+        {"subject": "Testing checklist", "description": "Fictional discussion: share a checklist for testing a stateful interface.", "commentCount": 2}
+      ],
+      "resources": [
+        {"title": "Web development practice workbook", "type": "TXT", "href": "/mocks/premium-hub-web.txt", "download": true},
+        {"title": "Learning hub guide", "type": "TXT", "href": "/mocks/premium-hub-guide.txt", "download": true}
+      ],
+      "sandbox": {"status": "provisioning", "canAccess": false, "href": null, "title": "Your practice environment is being prepared.", "description": "Fictional provisioning example only. No product environment is being provisioned.", "ctaLabel": "Preparing environment"}
+    },
+    {
+      "learnerId": "DEMO_USER_011",
+      "name": "Priya Shah",
+      "programId": "learningProgram:demo-v2-business-analysis",
+      "weeks": [
+        {"title": "Week 1: Discovery foundations", "status": "COMPLETED", "progressPercent": 100},
+        {"title": "Week 2: Stakeholders and requirements", "status": "IN_PROGRESS", "progressPercent": 20},
+        {"title": "Week 3: Stories and process mapping", "status": "NOT_STARTED", "progressPercent": 0},
+        {"title": "Week 4: Acceptance and review", "status": "NOT_STARTED", "progressPercent": 0}
+      ],
+      "courses": [
+        {"loId": "course:demo-v2-business-analysis-ba-questions", "state": "COMPLETED", "progressPercent": 100, "week": 1, "modules": [{"title": "Discovery question workshop", "status": "COMPLETED", "progressPercent": 100, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-business-analysis-stakeholder-discovery", "state": "STARTED", "progressPercent": 40, "week": 2, "modules": [{"title": "Stakeholder interview practice", "status": "IN_PROGRESS", "progressPercent": 40, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-business-analysis-requirements", "state": "ENROLLED", "progressPercent": 0, "week": 2, "modules": [{"title": "Requirements review exercise", "status": "NOT_STARTED", "progressPercent": 0, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-business-analysis-user-stories", "state": "ENROLLED", "progressPercent": 0, "week": 3, "modules": [{"title": "User story writing practice", "status": "NOT_STARTED", "progressPercent": 0, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-business-analysis-process-mapping", "state": "ENROLLED", "progressPercent": 0, "week": 3, "modules": [{"title": "Process mapping walkthrough", "status": "NOT_STARTED", "progressPercent": 0, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-business-analysis-acceptance-tests", "state": "ENROLLED", "progressPercent": 0, "week": 4, "modules": [{"title": "Acceptance criteria workshop", "status": "NOT_STARTED", "progressPercent": 0, "deliveryFormat": "On-Demand"}]}
+      ],
+      "discussions": [
+        {"subject": "Planning stakeholder interviews", "description": "Fictional discussion: which questions help reveal conflicting stakeholder needs?", "commentCount": 3},
+        {"subject": "Writing measurable outcomes", "description": "Fictional discussion: compare examples of clear acceptance criteria.", "commentCount": 1}
+      ],
+      "resources": [
+        {"title": "Business discovery workbook", "type": "TXT", "href": "/mocks/premium-hub-business.txt", "download": true},
+        {"title": "Learning hub guide", "type": "TXT", "href": "/mocks/premium-hub-guide.txt", "download": true}
+      ],
+      "sandbox": {"status": "denied", "canAccess": false, "href": null, "title": "Practice environment access is not assigned.", "description": "Fictional restricted-access example. The downloadable workbook remains available; this state does not describe a real entitlement.", "ctaLabel": "Access not assigned"}
+    },
+    {
+      "learnerId": "DEMO_USER_012",
+      "name": "Jordan Lee",
+      "programId": "learningProgram:demo-v2-sql-engineering",
+      "weeks": [
+        {"title": "Week 1: Relational foundations", "status": "COMPLETED", "progressPercent": 100},
+        {"title": "Week 2: Querying and joins", "status": "IN_PROGRESS", "progressPercent": 80},
+        {"title": "Week 3: Aggregation and pipelines", "status": "IN_PROGRESS", "progressPercent": 15},
+        {"title": "Week 4: Data quality", "status": "NOT_STARTED", "progressPercent": 0}
+      ],
+      "courses": [
+        {"loId": "course:demo-v2-sql-engineering-relational-models", "state": "COMPLETED", "progressPercent": 100, "week": 1, "modules": [{"title": "Relational model sketch", "status": "COMPLETED", "progressPercent": 100, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-sql-engineering-sql-select", "state": "COMPLETED", "progressPercent": 100, "week": 2, "modules": [{"title": "Filtering query practice", "status": "COMPLETED", "progressPercent": 100, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-sql-engineering-sql-joins", "state": "STARTED", "progressPercent": 60, "week": 2, "modules": [{"title": "Join strategy exercise", "status": "IN_PROGRESS", "progressPercent": 60, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-sql-engineering-sql-aggregation", "state": "STARTED", "progressPercent": 30, "week": 3, "modules": [{"title": "Grouped metrics practice", "status": "IN_PROGRESS", "progressPercent": 30, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-sql-engineering-data-pipelines", "state": "ENROLLED", "progressPercent": 0, "week": 3, "modules": [{"title": "Pipeline design walkthrough", "status": "NOT_STARTED", "progressPercent": 0, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-sql-engineering-data-quality", "state": "ENROLLED", "progressPercent": 0, "week": 4, "modules": [{"title": "Data quality checklist", "status": "NOT_STARTED", "progressPercent": 0, "deliveryFormat": "On-Demand"}]}
+      ],
+      "discussions": [
+        {"subject": "Choosing a join strategy", "description": "Fictional discussion: explain how duplicate keys affect a reporting query.", "commentCount": 6},
+        {"subject": "Data quality checks", "description": "Fictional discussion: propose checks for a small batch pipeline.", "commentCount": 2}
+      ],
+      "resources": [
+        {"title": "SQL and pipeline workbook", "type": "TXT", "href": "/mocks/premium-hub-sql.txt", "download": true},
+        {"title": "Learning hub guide", "type": "TXT", "href": "/mocks/premium-hub-guide.txt", "download": true}
+      ],
+      "sandbox": {"status": "available", "canAccess": true, "href": "/drafts/premium-sandbox.html", "title": "Local practice workspace available.", "description": "Open an unprotected local exercise page only. This is not a provisioned SQL environment or a product access entitlement.", "ctaLabel": "Open local practice"}
+    },
+    {
+      "learnerId": "DEMO_USER_013",
+      "name": "Morgan Chen",
+      "programId": "learningProgram:demo-v2-cloud-devops",
+      "weeks": [
+        {"title": "Week 1: Cloud foundations", "status": "COMPLETED", "progressPercent": 100},
+        {"title": "Week 2: Networks and identity", "status": "COMPLETED", "progressPercent": 100},
+        {"title": "Week 3: Cloud platforms", "status": "IN_PROGRESS", "progressPercent": 50},
+        {"title": "Week 4: Delivery pipelines", "status": "NOT_STARTED", "progressPercent": 0}
+      ],
+      "courses": [
+        {"loId": "course:demo-v2-cloud-devops-cloud-basics", "state": "COMPLETED", "progressPercent": 100, "week": 1, "modules": [{"title": "Cloud service model exercise", "status": "COMPLETED", "progressPercent": 100, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-cloud-devops-cloud-networks", "state": "COMPLETED", "progressPercent": 100, "week": 2, "modules": [{"title": "Network boundary walkthrough", "status": "COMPLETED", "progressPercent": 100, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-cloud-devops-cloud-identity", "state": "COMPLETED", "progressPercent": 100, "week": 2, "modules": [{"title": "Identity permission review", "status": "COMPLETED", "progressPercent": 100, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-cloud-devops-aws-foundations", "state": "STARTED", "progressPercent": 75, "week": 3, "modules": [{"title": "AWS architecture sketch", "status": "IN_PROGRESS", "progressPercent": 75, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-cloud-devops-azure-foundations", "state": "STARTED", "progressPercent": 25, "week": 3, "modules": [{"title": "Azure service mapping", "status": "IN_PROGRESS", "progressPercent": 25, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-cloud-devops-delivery-pipelines", "state": "ENROLLED", "progressPercent": 0, "week": 4, "modules": [{"title": "Delivery pipeline checklist", "status": "NOT_STARTED", "progressPercent": 0, "deliveryFormat": "On-Demand"}]}
+      ],
+      "discussions": [
+        {"subject": "Reviewing least privilege", "description": "Fictional discussion: describe a safe review process for a sample access policy.", "commentCount": 5},
+        {"subject": "Pipeline release gates", "description": "Fictional discussion: compare validation gates for a small delivery pipeline.", "commentCount": 2}
+      ],
+      "resources": [
+        {"title": "Cloud administration workbook", "type": "TXT", "href": "/mocks/premium-hub-cloud.txt", "download": true},
+        {"title": "Learning hub guide", "type": "TXT", "href": "/mocks/premium-hub-guide.txt", "download": true}
+      ],
+      "sandbox": {"status": "available", "canAccess": true, "href": "/drafts/premium-sandbox.html", "title": "Local practice workspace available.", "description": "Open an unprotected local exercise page only. No cloud account, credentials or administrator permissions are supplied.", "ctaLabel": "Open local practice"}
+    },
+    {
+      "learnerId": "DEMO_USER_014",
+      "name": "Taylor Reed",
+      "programId": "learningProgram:demo-v2-leadership",
+      "weeks": [
+        {"title": "Week 1: Leadership foundations", "status": "COMPLETED", "progressPercent": 100},
+        {"title": "Week 2: Coaching and feedback", "status": "COMPLETED", "progressPercent": 100},
+        {"title": "Week 3: Delegation and decisions", "status": "COMPLETED", "progressPercent": 100},
+        {"title": "Week 4: Ethical leadership", "status": "COMPLETED", "progressPercent": 100}
+      ],
+      "courses": [
+        {"loId": "course:demo-v2-leadership-first-manager", "state": "COMPLETED", "progressPercent": 100, "week": 1, "modules": [{"title": "Management expectations review", "status": "COMPLETED", "progressPercent": 100, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-leadership-coaching", "state": "COMPLETED", "progressPercent": 100, "week": 2, "modules": [{"title": "Coaching conversation exercise", "status": "COMPLETED", "progressPercent": 100, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-leadership-feedback", "state": "COMPLETED", "progressPercent": 100, "week": 2, "modules": [{"title": "Actionable feedback practice", "status": "COMPLETED", "progressPercent": 100, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-leadership-delegation", "state": "COMPLETED", "progressPercent": 100, "week": 3, "modules": [{"title": "Delegation planning exercise", "status": "COMPLETED", "progressPercent": 100, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-leadership-team-decisions", "state": "COMPLETED", "progressPercent": 100, "week": 3, "modules": [{"title": "Decision record workshop", "status": "COMPLETED", "progressPercent": 100, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-leadership-ethical-leadership", "state": "COMPLETED", "progressPercent": 100, "week": 4, "modules": [{"title": "Ethical decision reflection", "status": "COMPLETED", "progressPercent": 100, "deliveryFormat": "On-Demand"}]}
+      ],
+      "discussions": [
+        {"subject": "Reflecting on team decisions", "description": "Fictional discussion: which assumptions would you capture in a decision record?", "commentCount": 8},
+        {"subject": "Coaching follow-up", "description": "Fictional discussion: share a structure for a coaching follow-up conversation.", "commentCount": 3}
+      ],
+      "resources": [
+        {"title": "Leadership reflection workbook", "type": "TXT", "href": "/mocks/premium-hub-leadership.txt", "download": true},
+        {"title": "Learning hub guide", "type": "TXT", "href": "/mocks/premium-hub-guide.txt", "download": true}
+      ],
+      "sandbox": {"status": "provisioning", "canAccess": false, "href": null, "title": "Your next practice environment is being prepared.", "description": "Fictional provisioning example after the completed learning program. No real environment is being created.", "ctaLabel": "Preparing environment"}
+    }
+  ]
+}

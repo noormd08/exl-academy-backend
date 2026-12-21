@@ -28,7 +28,10 @@ function textFromParts (parts) {
   return parts.map(part => part.text).join('')
 }
 
-function buildOllamaRequest (request, model) {
+function buildOllamaRequest (request, model, contextWindow = 16384) {
+  if (!Number.isSafeInteger(contextWindow) || contextWindow < 1024 || contextWindow > 262144) {
+    throw new OllamaError(400, 'Invalid Ollama context window.', 'OLLAMA_INVALID_REQUEST')
+  }
   if (!Array.isArray(request?.contents) || !request.contents.length) {
     throw new OllamaError(400, 'Ollama requests must include user text.', 'OLLAMA_INVALID_REQUEST')
   }
@@ -47,7 +50,7 @@ function buildOllamaRequest (request, model) {
     messages,
     stream: true,
     truncate: false,
-    options: { num_ctx: 16384 },
+    options: { num_ctx: contextWindow },
     ...(config?.responseSchema ? { format: convertSchema(config.responseSchema) }
       : config?.responseMimeType === 'application/json' ? { format: 'json' } : {})
   }
@@ -55,8 +58,13 @@ function buildOllamaRequest (request, model) {
 
 function createOllamaClient ({ env = process.env, fetchImpl = fetch } = {}) {
   const { model } = getOllamaConfig(env)
-  async function * streamContent (request, { signal } = {}) {
-    const body = buildOllamaRequest(request, model)
+  async function * streamContent (request, { signal, contextWindow } = {}) {
+    const configuredWindow = env.OLLAMA_CONTEXT_WINDOW
+    if (configuredWindow !== undefined && !/^[1-9]\d*$/.test(configuredWindow)) {
+      throw new OllamaError(503, 'OLLAMA_CONTEXT_WINDOW must be a whole number.', 'OLLAMA_INVALID_CONFIG')
+    }
+    const body = buildOllamaRequest(request, model, configuredWindow === undefined
+      ? contextWindow : Number(configuredWindow))
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
     const combinedSignal = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal

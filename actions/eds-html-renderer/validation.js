@@ -242,4 +242,4 @@ function validateRenderedEdsSections (output, populatedBlocks) {
     'Every original occurrence must have exactly one rendering or omission record.')
 }
 
-module.exports = { validateRenderedEdsSections, EdsHtmlRenderError }
+module.exports = { validateSectionHtml, validateRenderedEdsSections, EdsHtmlRenderError }

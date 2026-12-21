@@ -6,6 +6,7 @@ This file is licensed to you under the Apache License, Version 2.0.
 const { readFileSync } = require('node:fs')
 const { randomBytes } = require('node:crypto')
 const path = require('node:path')
+const nunjucks = require('nunjucks')
 const textGeneration = require('../shared/text-generation')
 const { TextGenerationError } = require('../shared/text-generation-error')
 const { resolveRolePrompt, buildDefaultRoleQuery } = require('../mock-profile/prompts')
@@ -13,6 +14,7 @@ const { validateRecommendationQuery } = require('../eds-block-planner/availabili
 const { EdsPlanValidationError } = require('../eds-block-planner/validation')
 const { GuideSectionStream, GuideFormatError } = require('./section-stream')
 const { buildCandidates } = require('./candidates')
+const { eligibleCohortIds } = require('../mock-profile/cohort-activity')
 const { loadDetailData } = require('../mock-detail-pages/api')
 const { validatePageContextHistory, projectRecentPages } = require('../mock-learner-page/page-context')
 const { buildSuggestedCohortsData } = require('../shared/default-blocks')
@@ -22,29 +24,42 @@ const {
   buildAchievementsData, buildLearningPathData
 } = require('../eds-block-orchestrator/learning-handlers')
 
-const GUIDE = readFileSync(path.join(__dirname, '../../docs/EXL_Academy_Complete_Block_Guide.md'), 'utf8')
-const ROLE_GUIDANCE_START = '## 2. Learner context and role-aware block selection'
-const ROLE_GUIDANCE_END = '## 3. Shared EDS row/cell and content-item language'
-const SELECTION_GUIDANCE_START = '## Appendix D — Selection-only streaming contract'
-const roleStart = GUIDE.indexOf(ROLE_GUIDANCE_START)
-const roleEnd = GUIDE.indexOf(ROLE_GUIDANCE_END)
-const selectionStart = GUIDE.indexOf(SELECTION_GUIDANCE_START)
-const outputStart = GUIDE.indexOf('Return one JSON object per section, separated by a line containing only `===`.', selectionStart)
-const outputEnd = GUIDE.indexOf('If selecting Continue Learning,', outputStart)
-if (roleStart < 0 || roleEnd <= roleStart || selectionStart <= roleEnd || outputStart < 0 || outputEnd <= outputStart) {
-  throw new Error('The complete block guide is missing its selection guidance.')
+const GUIDE_TEMPLATE = readFileSync(path.join(__dirname, '../../docs/exl-block-guide.njk'), 'utf8')
+const guideEnvironment = new nunjucks.Environment(null, { autoescape: false, throwOnUndefined: true })
+function renderGuide ({ roleInstruction, promptInput }, mode, responseSchema) {
+  return guideEnvironment.renderString(GUIDE_TEMPLATE, {
+    roleInstruction, role: promptInput.role, blockDescriptors: promptInput.blockDescriptors,
+    maxInstances: promptInput.maxInstances, mode, responseSchema, knownDeliveryFormats: KNOWN_DELIVERY_FORMATS
+  })
 }
-const SELECTION_GUIDE = `${GUIDE.slice(roleStart, roleEnd)}\n${GUIDE.slice(selectionStart)}`
-const STRUCTURED_SELECTION_GUIDE = `${GUIDE.slice(roleStart, roleEnd)}\n${GUIDE.slice(selectionStart, outputStart)}
-Return one JSON object with a "sections" array. Each section has exactly "block" and "tokens".
-Copy each token exactly from the candidate's "token" field in the candidate array named by
-the selected block's descriptor. Never copy a "ref", invent a token, add text or use ===.
-${GUIDE.slice(outputEnd)}`
 const MAX_RESPONSE_LENGTH = 30000
 const MAX_SECTIONS = 5
+const KNOWN_DELIVERY_FORMATS = Object.freeze(['On-Demand', 'VILT', 'Instructor-Led', 'Blended'])
+const COHORT_PRESENTATION_CAPABILITY = 'suggestedCohortsPresentationV1'
+const ADAPTIVE_PRESENTATIONS = Object.freeze({
+  'continue-learning': {
+    capability: 'continueLearningPresentationV1',
+    keys: ['progress-grid', 'resume-list', 'featured-progress']
+  },
+  'recommended-learning': {
+    capability: 'recommendedLearningPresentationV1',
+    keys: ['discovery-grid', 'featured-discovery', 'format-shelves', 'compact-list']
+  },
+  'learning-path': {
+    capability: 'learningPathPresentationV1',
+    keys: ['guided-timeline', 'compact-stepper']
+  }
+})
+const COHORT_PRESENTATION_COUNTS = Object.freeze({
+  'featured-stack': [4],
+  'compact-grid': [4],
+  'wide-pair': [2],
+  spotlight: [1],
+  'comparison-table': [2, 3]
+})
 const GUIDE_BLOCKS = Object.freeze({
   'recommended-learnings': { candidateSource: 'discovery' },
-  'recommended-learning': { candidateSource: 'discovery' },
+  'recommended-learning': { candidateSource: 'courseDiscovery' },
   'continue-learning': { candidateSource: 'started' },
   'suggested-cohorts': { candidateSource: 'cohorts' },
   'personalized-learning-paths': { candidateSource: 'programs' },
@@ -74,16 +89,106 @@ class GuideReferenceError extends EdsPlanValidationError {
   }
 }
 
-function projectCandidate ({ ref, title, description, category, skills, state, progressPercent }) {
+function validateGuideCapabilities (value) {
+  if (value === undefined) return []
+  const allowed = [COHORT_PRESENTATION_CAPABILITY, ...Object.values(ADAPTIVE_PRESENTATIONS).map(item => item.capability)]
+  if (!Array.isArray(value) || value.length > allowed.length ||
+    new Set(value).size !== value.length || value.some(item => !allowed.includes(item))) {
+    const error = new EdsPlanValidationError('Unsupported Complete-guide capabilities.')
+    error.status = 400
+    throw error
+  }
+  return [...value]
+}
+
+function buildCohortSelection (items, details, metadata) {
+  const products = new Map()
+  if (metadata !== undefined) {
+    if (!isRecord(metadata) || !onlyFields(metadata, ['schemaVersion', 'demoOnly', 'source', 'productsByCohort']) ||
+      metadata.schemaVersion !== 1 || metadata.demoOnly !== true || metadata.source !== 'synthetic-demo' ||
+      !isRecord(metadata.productsByCohort)) fail('Invalid synthetic cohort presentation metadata.')
+    for (const [id, values] of Object.entries(metadata.productsByCohort)) {
+      if (!details.cohorts.has(id) || !Array.isArray(values) || values.length > 20 ||
+        values.some(value => typeof value !== 'string' || !value.trim() || value !== value.trim() ||
+          value.length > 120 || /[<>\r\n]/.test(value)) ||
+        new Set(values).size !== values.length) fail('Invalid explicit cohort product associations.')
+      products.set(id, [...values])
+    }
+  }
+  const productCounts = new Map()
+  for (const item of items) {
+    for (const product of products.get(item.id) ?? []) {
+      productCounts.set(product, (productCounts.get(product) ?? 0) + 1)
+    }
+  }
+  const presentations = Object.entries(COHORT_PRESENTATION_COUNTS)
+    .filter(([key, counts]) => items.length >= counts[0] &&
+      (key !== 'comparison-table' || [...productCounts.values()].some(count => count >= 2)))
+    .map(([key]) => key)
+  return { eligibleCohorts: structuredClone(items), products, presentations }
+}
+
+function readGuideSection (section) {
+  const { items } = section
+  const ids = new Set()
+  if (!Array.isArray(items) || !items.length) fail('A selected guide block requires source items.')
+  for (const item of items) {
+    if (ids.has(item.ref)) fail('Invalid or duplicate guide item.')
+    ids.add(item.ref)
+  }
+  if (section.block === 'learning-path' && items.length !== 1) fail('Select one explicit learning path.')
+  if (['recommended-learning', 'recommended-learnings'].includes(section.block) && items.length > 6) {
+    fail('Select at most six recommendations.')
+  }
+  return { items }
+}
+
+function validateCohortPresentation (key, items, context) {
+  const selection = context.cohortSelection
+  if (!selection.presentations.includes(key) || !COHORT_PRESENTATION_COUNTS[key]?.includes(items.length)) {
+    throw new GuideFormatError('Invalid cohort presentation or selected cohort count.')
+  }
+  if (key === 'comparison-table') {
+    const common = (selection.products.get(items[0].item.id) ?? [])
+      .filter(product => items.every(source => selection.products.get(source.item.id)?.includes(product)))
+    if (!common.length) throw new GuideFormatError('Comparison requires a shared recorded product.')
+  }
   return {
-    ref, token: `{{candidate:${ref}}}`, title, description,
+    key,
+    ...(key === 'featured-stack' ? { featuredCohortId: items[0].item.id } : {})
+  }
+}
+
+function guideSelectionResult (context, readSections) {
+  try {
+    return {
+      schemaVersion: 1, role: context.role, sections: readSections(),
+      ...(context.cohortSelection
+        ? { cohortCandidates: structuredClone(context.cohortSelection.eligibleCohorts) } : {})
+    }
+  } catch (error) {
+    if (context.cohortSelection && error instanceof EdsPlanValidationError) {
+      error.cohortCandidates = structuredClone(context.cohortSelection.eligibleCohorts)
+    }
+    throw error
+  }
+}
+
+function projectCandidate ({ ref, title, description, category, skills, state, progressPercent, deliveryFormat }) {
+  return {
+    ref, token: `{{candidate:${ref}}}`, kind: 'course', title, description,
     ...(category === undefined ? {} : { category }),
     ...(skills === undefined ? {} : { skills }),
+    ...(deliveryFormat === undefined ? {} : { deliveryFormat }),
     ...(state === undefined ? {} : { state, progressPercent })
   }
 }
 
-function buildGuideRequest ({ profileContext, learnerContext, query, context }) {
+function buildGuideRequest ({ profileContext, learnerContext, query, context, capabilities }, {
+  loadDetails = loadDetailData, cohortPresentationMetadata, cohortInventory
+} = {}) {
+  const requestedCapabilities = validateGuideCapabilities(capabilities)
+  const adaptive = requestedCapabilities.includes(COHORT_PRESENTATION_CAPABILITY)
   const candidates = buildCandidates(profileContext, learnerContext)
   const counts = learnerContext.summary.overall
   const rolePrompt = resolveRolePrompt(profileContext, {
@@ -121,8 +226,24 @@ function buildGuideRequest ({ profileContext, learnerContext, query, context }) 
       tokenMap.set(`${block}:{{candidate:${candidate.ref}}}`, resolved)
     }
   }
-  const details = loadDetailData()
-  add('suggested-cohorts', buildSuggestedCohortsData(details).items)
+  const details = loadDetails()
+  const cohorts = buildSuggestedCohortsData(details)
+  const eligibleRecommendations = eligibleCohortIds(learnerContext.learner.id, details, cohortInventory)
+  const recommendationCohorts = cohorts.items.filter(item => eligibleRecommendations.has(item.id)).map(item => {
+    const ref = opaqueRef()
+    tokenMap.set(`recommended-learnings:{{candidate:${ref}}}`, {
+      ref, kind: 'cohort', loId: `cohort:${item.id}`, item: structuredClone(item)
+    })
+    return { ...publicCandidate(item), kind: 'cohort', ref, token: `{{candidate:${ref}}}` }
+  })
+  const cohortSelection = adaptive ? buildCohortSelection(cohorts.items, details, cohortPresentationMetadata) : undefined
+  add('suggested-cohorts', cohorts.items)
+  if (cohortSelection) {
+    projections.cohorts.forEach((candidate, index) => {
+      const products = cohortSelection.products.get(cohorts.items[index].id)
+      if (products) candidate.products = [...products]
+    })
+  }
   add('personalized-learning-paths',
     buildLearningCollections(learnerContext, [], details)['personalized-learning-paths'].items)
   add('learning-stats', buildLearningStatsData({ learnerContext }).data.items.filter(item => item.value !== null),
@@ -136,14 +257,22 @@ function buildGuideRequest ({ profileContext, learnerContext, query, context }) 
   add('achievements', awards.status === 'ready' ? awards.data.items : [])
   const path = buildLearningPathData({ learnerContext })
   add('learning-path', path.status === 'ready' ? [{ items: path.data.items }] : [])
+  if (requestedCapabilities.includes(ADAPTIVE_PRESENTATIONS['learning-path'].capability)) {
+    projections.paths = projections.paths.map(({ ref, token, items }) => ({
+      ref, token, kind: 'learning-path', stepCount: items.filter(item => item.kind !== 'summary').length
+    }))
+  }
   const candidateSources = {
-    discovery: candidates.discovery,
+    discovery: [...candidates.discovery, ...recommendationCohorts],
+    courseDiscovery: candidates.discovery,
     started: candidates.started,
     ...projections
   }
   const availableBlocks = Object.entries(GUIDE_BLOCKS)
     .filter(([, descriptor]) => candidateSources[descriptor.candidateSource]?.length > 0)
     .map(([block]) => block)
+  const adaptivePresentations = Object.fromEntries(Object.entries(ADAPTIVE_PRESENTATIONS)
+    .filter(([block, spec]) => availableBlocks.includes(block) && requestedCapabilities.includes(spec.capability)))
   const candidateTokensByBlock = Object.fromEntries(availableBlocks.map(block => [
     block,
     [...tokenMap.keys()]
@@ -158,6 +287,13 @@ function buildGuideRequest ({ profileContext, learnerContext, query, context }) 
       industryInterests: profileContext.industryInterests,
       learningInterests: profileContext.learningInterests
     },
+    profileSkills: profileContext.skills,
+    productPreferences: profileContext.productPreferences,
+    learnerActivity: {
+      enrolled: counts.enrolled,
+      started: counts.started,
+      completed: counts.completed
+    },
     roleQuery: rolePrompt.roleQuery,
     ...(query === undefined
       ? { defaultQuery: buildDefaultRoleQuery(profileContext) }
@@ -166,30 +302,65 @@ function buildGuideRequest ({ profileContext, learnerContext, query, context }) 
     availableBlocks,
     blockDescriptors: availableBlocks.map(name => ({
       name, repeatable: false, candidateSource: GUIDE_BLOCKS[name].candidateSource,
-      ...(name === 'continue-learning' ? { allowItemOrdering: true } : {})
+      ...(name === 'continue-learning' ? { allowItemOrdering: true } : {}),
+      ...(adaptivePresentations[name]
+        ? { presentationOptions: adaptivePresentations[name].keys.map(key => ({ key })) } : {}),
+      ...(name === 'suggested-cohorts' && cohortSelection
+        ? {
+            presentationOptions: cohortSelection.presentations.map(key => ({
+              key, selectedCounts: COHORT_PRESENTATION_COUNTS[key],
+              ...(key === 'featured-stack' ? { featuredTokenIndex: 0 } : {}),
+              ...(key === 'comparison-table' ? { requiresSharedProduct: true } : {})
+            }))
+          } : {})
     })),
-    requiredBlocks: [],
+    requiredBlocks: ['personalized-hero-carousel'],
     maxInstances: MAX_SECTIONS,
     candidates: {
-      discovery: candidates.discovery.map(projectCandidate),
+      discovery: [...candidates.discovery.map(projectCandidate), ...recommendationCohorts],
+      courseDiscovery: candidates.discovery.map(projectCandidate),
       started: candidates.started.map(projectCandidate),
       ...projections
     }
   }
+  const promptContext = { roleInstruction: rolePrompt.systemInstruction, promptInput: input }
   const request = {
-    systemInstruction: { parts: [{ text: `${rolePrompt.systemInstruction}\nUse the selection-only contract below; do not generate headings or explanations. The listed blocks are implemented templates, not a claim that data is available. Assess each descriptor's candidateSource in candidates and do not select a block if its candidate array is empty.\n${SELECTION_GUIDE}` }] },
+    systemInstruction: { parts: [{ text: renderGuide(promptContext, 'delimited') }] },
     contents: [{ role: 'user', parts: [{ text: JSON.stringify(input) }] }],
     generationConfig: { responseMimeType: 'text/plain' }
   }
-  return { request, role: profileContext.role, availableBlocks, candidateTokensByBlock, tokenMap }
+  return {
+    request, ...promptContext, role: profileContext.role, availableBlocks, candidateTokensByBlock, tokenMap, details, adaptivePresentations,
+    eligibleRecommendationCohorts: eligibleRecommendations,
+    ...(cohortSelection ? { cohortSelection } : {})
+  }
+}
+
+function normalizeAdaptivePresentation (spec, key, items) {
+  const formats = new Set(items.map(item => (item.catalogItem ?? item).deliveryFormat)
+    .filter(format => KNOWN_DELIVERY_FORMATS.includes(format)))
+  const compatible = !(key === 'featured-progress' || key === 'featured-discovery') || items.length >= 2
+  const valid = spec.keys.includes(key) && compatible && (key !== 'format-shelves' || formats.size >= 2)
+  return valid ? key : spec.keys[0]
 }
 
 function resolveGuideSection (section, context) {
   if (!isRecord(section)) throw new GuideFormatError('Guide section must be an object.')
-  if (!onlyFields(section, ['block', 'rows'])) throw new GuideFormatError('Guide section contains unsupported fields.')
+  const adaptiveCohort = section.block === 'suggested-cohorts' && context.cohortSelection
+  const adaptiveBlock = context.adaptivePresentations?.[section.block]
+  if (!onlyFields(section, ['block', 'rows', ...((adaptiveCohort || adaptiveBlock) ? ['presentation'] : [])])) {
+    throw new GuideFormatError('Guide section contains unsupported fields.')
+  }
   if (!context.availableBlocks.includes(section.block)) throw new GuideFormatError('Guide section uses an unavailable block.')
   if (!Array.isArray(section.rows)) throw new GuideFormatError('Guide section rows must be an array.')
   if (!section.rows.length) throw new GuideFormatError('Guide section rows must not be empty.')
+  const presented = Object.hasOwn(section, 'presentation')
+  if ((presented || adaptiveBlock) && !section.rows.every(row => Array.isArray(row) && row.length === 1 &&
+    Array.isArray(row[0]) && row[0].length === 1 && isRecord(row[0][0]) &&
+    onlyFields(row[0][0], ['type', 'value']) && row[0][0].type === 'token' &&
+    typeof row[0][0].value === 'string')) {
+    throw new GuideFormatError('An adaptive section row requires exactly one token and no source facts.')
+  }
   const items = section.rows.map(row => {
     const pending = [row]
     const tokens = []
@@ -213,51 +384,107 @@ function resolveGuideSection (section, context) {
     if (!resolved) throw new GuideReferenceError(section.block)
     return structuredClone(resolved)
   })
-  return { block: section.block, items }
+  const resolved = { block: section.block, items }
+  if (adaptiveCohort || adaptiveBlock) readGuideSection(resolved)
+  if (adaptiveBlock && section.block === 'continue-learning' &&
+    items.length !== context.candidateTokensByBlock[section.block].length) {
+    fail('Continue Learning must retain every started course.')
+  }
+  let presentation
+  if (adaptiveBlock) {
+    presentation = { key: normalizeAdaptivePresentation(adaptiveBlock, section.presentation, items) }
+  } else if (adaptiveCohort && presented && section.presentation !== null && section.presentation !== '') {
+    try {
+      presentation = validateCohortPresentation(section.presentation, items, context)
+    } catch (error) {
+      if (!(error instanceof GuideFormatError)) throw error
+      console.warn('[complete-guide] Unsupported cohort presentation; retaining the selected cohorts.')
+    }
+  }
+  return {
+    ...resolved,
+    ...(presentation ? { presentation } : {})
+  }
 }
 
 function resolveGuideResponse (text, context) {
-  if (typeof text !== 'string' || text.length > MAX_RESPONSE_LENGTH) fail('Invalid guide response size.')
-  const parser = new GuideSectionStream()
-  const sections = [...parser.feed(text), parser.finish()].map(section => resolveGuideSection(section, context))
-  return { schemaVersion: 1, role: context.role, sections }
+  return guideSelectionResult(context, () => {
+    if (typeof text !== 'string' || text.length > MAX_RESPONSE_LENGTH) fail('Invalid guide response size.')
+    const parser = new GuideSectionStream()
+    return [...parser.feed(text), parser.finish()].map(section => resolveGuideSection(section, context))
+  })
 }
 
 function structuredGuideRequest (context) {
   const original = context.request
-  const instruction = original.systemInstruction.parts[0].text
-  if (!instruction.includes(SELECTION_GUIDE)) throw new Error('The guide selection instructions are missing.')
+  const legacySection = {
+    type: 'OBJECT',
+    properties: {
+      block: { type: 'STRING', enum: context.availableBlocks },
+      tokens: { type: 'ARRAY', minItems: 1, maxItems: 50, items: { type: 'STRING' } }
+    },
+    required: ['block', 'tokens'],
+    additionalProperties: false
+  }
+  const presentations = context.cohortSelection?.presentations ?? []
+  const adaptiveBranches = Object.entries(context.adaptivePresentations ?? {}).map(([block, spec]) => ({
+    type: 'OBJECT',
+    properties: {
+      block: { type: 'STRING', enum: [block] },
+      tokens: { type: 'ARRAY', minItems: 1, maxItems: 50, items: { type: 'STRING', enum: context.candidateTokensByBlock[block] } },
+      presentation: { type: 'STRING', enum: spec.keys }
+    },
+    required: ['block', 'tokens', 'presentation'],
+    additionalProperties: false
+  }))
+  const sectionSchema = presentations.length || adaptiveBranches.length
+    ? {
+        anyOf: [
+          legacySection,
+          ...(presentations.length ? [{
+            type: 'OBJECT',
+            properties: {
+              block: { type: 'STRING', enum: ['suggested-cohorts'] },
+              tokens: {
+                type: 'ARRAY', minItems: 1, maxItems: 4,
+                items: { type: 'STRING', enum: context.candidateTokensByBlock['suggested-cohorts'] }
+              },
+              presentation: { type: 'STRING', enum: presentations }
+            },
+            required: ['block', 'tokens', 'presentation'],
+            additionalProperties: false
+          }] : []),
+          ...adaptiveBranches
+        ]
+      } : legacySection
+  const responseSchema = {
+    type: 'OBJECT',
+    properties: {
+      sections: {
+        type: 'ARRAY', minItems: 1, maxItems: MAX_SECTIONS,
+        items: sectionSchema
+      }
+    },
+    required: ['sections'],
+    additionalProperties: false
+  }
   return {
     ...original,
     systemInstruction: {
-      parts: [{ text: instruction.replace(SELECTION_GUIDE, STRUCTURED_SELECTION_GUIDE) }]
+      parts: [{ text: renderGuide(context, 'structured', responseSchema) }]
     },
     generationConfig: {
       responseMimeType: 'application/json',
-      responseSchema: {
-        type: 'OBJECT',
-        properties: {
-          sections: {
-            type: 'ARRAY', minItems: 1, maxItems: MAX_SECTIONS,
-            items: {
-              type: 'OBJECT',
-              properties: {
-                block: { type: 'STRING', enum: context.availableBlocks },
-                tokens: { type: 'ARRAY', minItems: 1, maxItems: 50, items: { type: 'STRING' } }
-              },
-              required: ['block', 'tokens'],
-              additionalProperties: false
-            }
-          }
-        },
-        required: ['sections'],
-        additionalProperties: false
-      }
+      responseSchema
     }
   }
 }
 
 function resolveStructuredGuideResponse (text, context) {
+  return guideSelectionResult(context, () => readStructuredGuideSections(text, context))
+}
+
+function readStructuredGuideSections (text, context) {
   if (typeof text !== 'string' || text.length > MAX_RESPONSE_LENGTH) {
     throw new GuideFormatError('Invalid structured guide response size.')
   }
@@ -271,22 +498,26 @@ function resolveStructuredGuideResponse (text, context) {
       !Array.isArray(result.sections) || !result.sections.length || result.sections.length > MAX_SECTIONS) {
     throw new GuideFormatError('The structured guide response requires one to five sections.')
   }
-  const sections = result.sections.map(section => {
-    if (!isRecord(section) || !onlyFields(section, ['block', 'tokens']) ||
+  return result.sections.map(section => {
+    const adaptiveCohort = section?.block === 'suggested-cohorts' && context.cohortSelection
+    const adaptiveBlock = context.adaptivePresentations?.[section?.block]
+    if (!isRecord(section) || !onlyFields(section, ['block', 'tokens', ...((adaptiveCohort || adaptiveBlock) ? ['presentation'] : [])]) ||
         !Array.isArray(section.tokens) || !section.tokens.length || section.tokens.length > 50 ||
         section.tokens.some(token => typeof token !== 'string')) {
       throw new GuideFormatError('The structured guide section requires a block and candidate tokens.')
     }
     return resolveGuideSection({
       block: section.block,
-      rows: section.tokens.map(value => [[{ type: 'token', value }]])
+      rows: section.tokens.map(value => [[{ type: 'token', value }]]),
+      ...(Object.hasOwn(section, 'presentation') ? { presentation: section.presentation } : {})
     }, context)
   })
-  return { schemaVersion: 1, role: context.role, sections }
 }
 
-async function generateCompleteGuideContent (input, { createClient = textGeneration.createTextGenerationClient } = {}) {
-  const context = buildGuideRequest(input)
+async function generateCompleteGuideContent (input, {
+  createClient = textGeneration.createTextGenerationClient, loadDetails, cohortPresentationMetadata, cohortInventory, guideContext
+} = {}) {
+  const context = guideContext ?? buildGuideRequest(input, { loadDetails, cohortPresentationMetadata, cohortInventory })
   let client
   try {
     client = createClient()
@@ -313,5 +544,7 @@ async function generateCompleteGuideContent (input, { createClient = textGenerat
 
 module.exports = {
   GUIDE_BLOCKS, GuideReferenceError, buildGuideRequest, resolveGuideSection,
-  resolveGuideResponse, structuredGuideRequest, resolveStructuredGuideResponse, generateCompleteGuideContent
+  resolveGuideResponse, structuredGuideRequest, resolveStructuredGuideResponse, generateCompleteGuideContent,
+  COHORT_PRESENTATION_CAPABILITY, ADAPTIVE_PRESENTATIONS, KNOWN_DELIVERY_FORMATS, normalizeAdaptivePresentation,
+  validateGuideCapabilities, readGuideSection, validateCohortPresentation
 }

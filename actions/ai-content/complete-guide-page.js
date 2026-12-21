@@ -15,30 +15,23 @@ const { renderLearningBlock } = require('../eds-html-renderer/learning-renderers
 const { EdsPlanValidationError } = require('../eds-block-planner/validation')
 const {
   generateCompleteGuideContent, buildGuideRequest, resolveGuideSection, GuideReferenceError,
-  structuredGuideRequest, resolveStructuredGuideResponse
+  structuredGuideRequest, resolveStructuredGuideResponse, readGuideSection,
+  COHORT_PRESENTATION_CAPABILITY, validateGuideCapabilities, validateCohortPresentation, normalizeAdaptivePresentation
 } = require('./complete-guide')
 const { createTextGenerationClient } = require('../shared/text-generation')
 const { TextGenerationError } = require('../shared/text-generation-error')
 const { GuideSectionStream, GuideFormatError } = require('./section-stream')
 
 const fail = message => { throw new EdsPlanValidationError(message) }
-function readSection (section) {
-  const { items } = section
-  const ids = new Set()
-  if (!Array.isArray(items) || !items.length) fail('A selected guide block requires source items.')
-  for (const item of items) {
-    if (ids.has(item.ref)) fail('Invalid or duplicate guide item.')
-    ids.add(item.ref)
+function cohortSnapshot (context) {
+  return {
+    type: 'cohort-candidates', block: 'suggested-cohorts', version: 1,
+    items: structuredClone(context.cohortSelection.eligibleCohorts)
   }
-  if (section.block === 'learning-path' && items.length !== 1) fail('Select one explicit learning path.')
-  if (['recommended-learning', 'recommended-learnings'].includes(section.block) && items.length > 6) {
-    fail('Select at most six recommendations.')
-  }
-  return { items }
 }
 
-function createGuideRenderer (learnerContext, dependencies) {
-  const details = (dependencies.loadDetails ?? loadDetailData)()
+function createGuideRenderer (learnerContext, dependencies, context) {
+  const details = context?.details ?? (dependencies.loadDetails ?? loadDetailData)()
   const continuation = buildContinueLearningData({ learnerContext })
   const continuedById = new Map((continuation.data?.items ?? []).map(item => [item.loId, item]))
   const hero = buildPersonalizedHeroData({ learnerContext })
@@ -48,18 +41,46 @@ function createGuideRenderer (learnerContext, dependencies) {
     html: sectionHtml('personalized-hero-carousel', populatePersonalizedHeroBlock(hero.data))
   }
   const seen = new Set()
+  const selectedCohorts = new Set()
   function render (resolved) {
-    const section = { block: resolved.block, ...readSection(resolved) }
+    const section = { block: resolved.block, ...readGuideSection(resolved) }
+    const cohortIds = section.block === 'suggested-cohorts'
+      ? section.items.map(source => source.item.id)
+      : section.block === 'recommended-learnings'
+        ? section.items.filter(source => source.kind === 'cohort').map(source => source.item.id) : []
+    if (cohortIds.some(id => selectedCohorts.has(id))) {
+      fail('A cohort cannot be selected in both recommendation sections.')
+    }
+    let cohortPresentation
+    if (context?.cohortSelection && section.block === 'suggested-cohorts') {
+      const selectedCohortIds = section.items.map(source => source.item.id)
+      const candidates = context.cohortSelection.eligibleCohorts
+      if (new Set(selectedCohortIds).size !== selectedCohortIds.length ||
+        selectedCohortIds.some(id => !candidates.some(item => item.id === id))) {
+        fail('The cohort selection does not match the eligible source.')
+      }
+      if (resolved.presentation !== undefined) {
+        const decision = validateCohortPresentation(resolved.presentation.key, section.items, context)
+        cohortPresentation = {
+          block: 'suggested-cohorts', version: 1, presentation: decision.key, selectedCohortIds
+        }
+      }
+    } else if (resolved.presentation !== undefined && !context?.adaptivePresentations?.[section.block]) {
+      fail('Only Suggested Cohorts supports presentation metadata.')
+    }
     if (seen.has(section.block)) fail('Guide blocks must not repeat.')
     seen.add(section.block)
     let json
+    let presentationItems
     if (section.block === 'suggested-cohorts') {
       const cohorts = buildSuggestedCohortsData(details)
       json = populateSuggestedCohorts({ ...cohorts, items: section.items.map(source => source.item) })
     } else if (['recommended-learnings', 'personalized-learning-paths'].includes(section.block)) {
       const recommendations = section.block === 'recommended-learnings'
-        ? section.items.map(source => ({ kind: 'course', loId: source.loId })) : []
-      const collections = buildLearningCollections(learnerContext, recommendations, details)
+        ? section.items.map(source => ({ kind: source.kind ?? 'course', loId: source.loId })) : []
+      const collections = buildLearningCollections(
+        learnerContext, recommendations, details, context?.eligibleRecommendationCohorts
+      )
       const data = collections[section.block]
       if (section.block === 'personalized-learning-paths') data.items = section.items.map(source => source.item)
       json = populateCollection(section.block, data)
@@ -71,6 +92,7 @@ function createGuideRenderer (learnerContext, dependencies) {
         return item
       })
       if (!items.length) fail('Continue Learning requires a selected started course.')
+      presentationItems = items
       json = populateContinueLearningBlock({ ...continuation.data, items })
     } else if (section.block === 'recommended-learning') {
       const selected = buildRecommendedLearningData({
@@ -80,17 +102,31 @@ function createGuideRenderer (learnerContext, dependencies) {
           recommendations: section.items.map(source => ({ kind: 'course', loId: source.loId }))
         }
       })
+      presentationItems = selected.data.items
       json = LEARNING_POPULATORS[section.block](selected.data)
     } else if (LEARNING_POPULATORS[section.block]) {
       const items = section.block === 'learning-path'
         ? section.items[0].item.items : section.items.map(source => source.item)
+      if (section.block === 'learning-path') presentationItems = items.filter(item => item.kind !== 'summary')
       json = LEARNING_POPULATORS[section.block]({ heading: HEADINGS[section.block], items })
     } else {
       fail('The selected guide block cannot yet be rendered.')
     }
+    cohortIds.forEach(id => selectedCohorts.add(id))
     return {
       type: 'section', index: seen.size, block: section.block,
-      html: sectionHtml(section.block, json)
+      html: sectionHtml(section.block, json),
+      ...(cohortPresentation ? { cohortPresentation } : {}),
+      ...(context?.adaptivePresentations?.[section.block]
+        ? {
+            adaptivePresentation: {
+              block: section.block,
+              version: 1,
+              presentation: normalizeAdaptivePresentation(
+                context.adaptivePresentations[section.block], resolved.presentation?.key, presentationItems
+              )
+            }
+          } : {})
     }
   }
   function finish () {
@@ -99,28 +135,48 @@ function createGuideRenderer (learnerContext, dependencies) {
   return { first, render, finish }
 }
 
-async function buildCompleteGuideEvents ({ learnerId, query, context, roleContext }, dependencies = {}) {
+async function buildCompleteGuideEvents ({ learnerId, query, context, roleContext, capabilities }, dependencies = {}) {
   const { profileContext, learnerContext } = roleContext ?? (dependencies.loadRoleContext ?? loadRoleContext)(learnerId)
-  const output = await (dependencies.generateContent ?? generateCompleteGuideContent)({
-    profileContext, learnerContext, query, context
-  }, dependencies.provider)
-  const renderer = createGuideRenderer(learnerContext, dependencies)
-  const events = [renderer.first, ...output.sections.map(renderer.render)]
-  renderer.finish()
-  events.push({ type: 'done', title: 'Synthetic My Hub', role: profileContext.role, demoOnly: true })
-  return events
+  const input = {
+    profileContext, learnerContext, query, context, ...(capabilities === undefined ? {} : { capabilities })
+  }
+  const adaptive = validateGuideCapabilities(capabilities).includes(COHORT_PRESENTATION_CAPABILITY)
+  const guideContext = buildGuideRequest(input, dependencies.provider)
+  let renderer = adaptive ? createGuideRenderer(learnerContext, dependencies, guideContext) : undefined
+  const events = adaptive ? [cohortSnapshot(guideContext), renderer.first] : []
+  try {
+    const output = await (dependencies.generateContent ?? generateCompleteGuideContent)(input,
+      { ...dependencies.provider, guideContext })
+    if (!renderer) {
+      renderer = createGuideRenderer(learnerContext, dependencies, guideContext)
+      events.push(renderer.first)
+    }
+    for (const section of output.sections) events.push(renderer.render(section))
+    renderer.finish()
+    events.push({ type: 'done', title: 'Synthetic My Hub', role: profileContext.role, demoOnly: true })
+    return events
+  } catch (error) {
+    if (adaptive) error.guideEvents = structuredClone(events)
+    throw error
+  }
 }
 
-async function * streamCompleteGuideEvents ({ learnerId, query, context: history, roleContext, signal }, dependencies = {}) {
+async function * streamCompleteGuideEvents ({ learnerId, query, context: history, roleContext, signal, capabilities }, dependencies = {}) {
   const { profileContext, learnerContext } = roleContext ?? (dependencies.loadRoleContext ?? loadRoleContext)(learnerId)
-  const context = buildGuideRequest({ profileContext, learnerContext, query, context: history })
-  const renderer = createGuideRenderer(learnerContext, dependencies)
+  const context = buildGuideRequest({
+    profileContext, learnerContext, query, context: history, ...(capabilities === undefined ? {} : { capabilities })
+  }, dependencies.provider)
+  const renderer = createGuideRenderer(learnerContext, dependencies, context)
+  if (context.cohortSelection) {
+    yield cohortSnapshot(context)
+    yield renderer.first
+  }
   const createClient = dependencies.provider?.createClient ?? createTextGenerationClient
   const client = createClient()
   if (!client || typeof client.streamContent !== 'function') {
     throw new TextGenerationError('unknown', 503, 'The configured provider does not support streaming.')
   }
-  yield renderer.first
+  if (!context.cohortSelection) yield renderer.first
   const structured = client.guideOutputFormat === 'structured'
   const initialRequest = structured ? structuredGuideRequest(context) : context.request
   let request = initialRequest

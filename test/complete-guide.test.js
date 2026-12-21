@@ -2,17 +2,68 @@ const { readFileSync } = require('node:fs')
 const path = require('node:path')
 const { Readable } = require('node:stream')
 const { EventEmitter } = require('node:events')
+const nunjucks = require('nunjucks')
 const { loadRoleContext } = require('../actions/mock-profile/context')
-const { buildGuideRequest, resolveGuideResponse, generateCompleteGuideContent } = require('../actions/ai-content/complete-guide')
+const { loadDetailData } = require('../actions/mock-detail-pages/api')
+const { buildSuggestedCohortsData } = require('../actions/shared/default-blocks')
+const {
+  buildGuideRequest, resolveGuideResponse, structuredGuideRequest, resolveStructuredGuideResponse, generateCompleteGuideContent,
+  COHORT_PRESENTATION_CAPABILITY, GUIDE_BLOCKS, ADAPTIVE_PRESENTATIONS, KNOWN_DELIVERY_FORMATS
+} = require('../actions/ai-content/complete-guide')
 const { buildCompleteGuideEvents, streamCompleteGuideEvents } = require('../actions/ai-content/complete-guide-page')
 const { createServer } = require('../scripts/mock-for-you')
 
 const guide = readFileSync(path.join(__dirname, '../docs/EXL_Academy_Complete_Block_Guide.md'), 'utf8')
+const template = readFileSync(path.join(__dirname, '../docs/exl-block-guide.njk'), 'utf8')
+const templateEnvironment = new nunjucks.Environment(null, { autoescape: false, throwOnUndefined: true })
 
 function modelOutput (sections) {
   return sections.map(({ block, items }) => JSON.stringify({
     block, rows: items.map(value => [[{ type: 'token', value: `{{candidate:${value}}}` }]])
   })).join('\n===\n')
+}
+
+function adaptiveModelOutput (sections) {
+  return sections.map(({ block, items, presentation }) => JSON.stringify({
+    block,
+    rows: items.map(value => [[{ type: 'token', value: `{{candidate:${value}}}` }]]),
+    ...(presentation === undefined ? {} : { presentation })
+  })).join('\n===\n')
+}
+
+function roleWithDetailedPath () {
+  const context = structuredClone(loadRoleContext('DEMO_USER_012'))
+  const enrolled = context.learnerContext.activity.enrollments
+  const program = enrolled.find(item => item.type === 'learningProgram')
+  const started = enrolled.find(item => item.type === 'course' && item.state === 'STARTED')
+  const catalogProgram = context.learnerContext.catalog.learningPrograms.find(item => item.id === program.loId)
+  const evidence = context.learnerContext.learning.programs.find(item => item.loId === program.loId)
+  catalogProgram.courseIds = [started.loId]
+  evidence.courseIds = [started.loId]
+  program.state = started.state
+  program.progressPercent = started.progressPercent
+  return { context, catalogProgram, started }
+}
+
+function schemaDescribesValue (schema, field, value) {
+  const expression = new RegExp(`\\b${field}\\??:\\s*([^,}\\n]+)`, 'g')
+  const specifications = [...schema.matchAll(expression)].map(match => match[1])
+  return specifications.some(specification => {
+    if (value === null) return /\bnull\b/.test(specification)
+    if (Array.isArray(value)) return specification.includes('[]')
+    if (typeof value === 'string') return /\bstring\b/.test(specification) || specification.includes(JSON.stringify(value))
+    return new RegExp(`\\b${typeof value}\\b`).test(specification)
+  })
+}
+
+function candidateSchemaMismatches (payload, prompt) {
+  return payload.blockDescriptors.flatMap(({ name, candidateSource }) => {
+    const blockSection = prompt.split(`### ${name}\n`)[1]
+    const schema = blockSection.split('**Candidate data schema:**\n')[1].split('**Backend-rendered shape:**')[0]
+    return payload.candidates[candidateSource].flatMap(item => Object.entries(item)
+      .filter(([field, value]) => !schemaDescribesValue(schema, field, value))
+      .map(([field]) => `${name}.${field}`))
+  })
 }
 
 function provider () {
@@ -43,6 +94,191 @@ function provider () {
 }
 
 describe('complete block guide generation foundation', () => {
+  it.each([
+    ['buffered', 'delimited'],
+    ['buffered', 'structured'],
+    ['streamed', 'delimited'],
+    ['streamed', 'structured']
+  ])('sends the request-specific rendered template to the %s %s provider', async (transport, format) => {
+    const roleContext = loadRoleContext('DEMO_USER_012')
+    const capabilities = [
+      COHORT_PRESENTATION_CAPABILITY,
+      ...Object.values(ADAPTIVE_PRESENTATIONS).map(item => item.capability)
+    ]
+    const roleInstruction = buildGuideRequest(roleContext).roleInstruction
+    const requests = []
+    const output = request => {
+      requests.push(request)
+      const payload = JSON.parse(request.contents[0].parts[0].text)
+      const token = payload.candidates.courseDiscovery[0].token
+      return format === 'structured'
+        ? JSON.stringify({ sections: [{ block: 'recommended-learning', tokens: [token] }] })
+        : JSON.stringify({ block: 'recommended-learning', rows: [[[{ type: 'token', value: token }]]] })
+    }
+    const createClient = () => ({
+      ...(format === 'structured' ? { guideOutputFormat: 'structured' } : {}),
+      generateContent: async request => output(request),
+      async * streamContent (request) { yield output(request) }
+    })
+    let finalEvent
+    if (transport === 'buffered') {
+      await generateCompleteGuideContent({ ...roleContext, capabilities }, { createClient })
+    } else {
+      const events = []
+      for await (const event of streamCompleteGuideEvents({
+        learnerId: 'DEMO_USER_012', roleContext, capabilities
+      }, { provider: { createClient } })) events.push(event)
+      finalEvent = events.at(-1).type
+    }
+    expect(finalEvent).toBe(transport === 'streamed' ? 'done' : undefined)
+    expect(requests).toHaveLength(1)
+    const request = requests[0]
+    const payload = JSON.parse(request.contents[0].parts[0].text)
+    const prompt = request.systemInstruction.parts[0].text
+    expect(prompt).toBe(templateEnvironment.renderString(template, {
+      roleInstruction, role: payload.role, blockDescriptors: payload.blockDescriptors,
+      maxInstances: payload.maxInstances, mode: format, knownDeliveryFormats: KNOWN_DELIVERY_FORMATS,
+      responseSchema: request.generationConfig.responseSchema
+    }))
+    expect(prompt).toContain(`The normalized learner persona is ${payload.role}.`)
+    expect(payload.blockDescriptors.filter(descriptor =>
+      !prompt.includes(`### ${descriptor.name}\nCandidate source: ${descriptor.candidateSource}.`))).toEqual([])
+    expect(payload.blockDescriptors.filter(descriptor =>
+      !/^\{\{candidate:.+\}\}$/.test(payload.candidates[descriptor.candidateSource][0]?.token))).toEqual([])
+    expect(payload.blockDescriptors.filter(descriptor => descriptor.presentationOptions &&
+      !prompt.includes(JSON.stringify(descriptor.presentationOptions)))).toEqual([])
+    expect(prompt).not.toContain('### learning-spotlight')
+    expect(prompt).not.toContain('milestone-roadmap')
+    expect(prompt).toContain(format === 'structured'
+      ? JSON.stringify(request.generationConfig.responseSchema) : '## Section-delimited response')
+    expect(prompt).toContain(format === 'structured' ? '## Structured response' : '## Section-delimited response')
+    expect(prompt).not.toContain(format === 'structured' ? '## Section-delimited response' : '## Structured response')
+  })
+
+  it('renders only the supplied block descriptors and their negotiated presentation options', () => {
+    const blockDescriptors = Object.entries(GUIDE_BLOCKS).map(([name, descriptor]) => ({
+      name, ...descriptor,
+      ...(ADAPTIVE_PRESENTATIONS[name]
+        ? { presentationOptions: ADAPTIVE_PRESENTATIONS[name].keys.map(key => ({ key })) }
+        : name === 'suggested-cohorts'
+          ? { presentationOptions: ['featured-stack', 'compact-grid', 'wide-pair', 'spotlight', 'comparison-table']
+              .map(key => ({ key })) }
+          : {})
+    }))
+    const prompt = templateEnvironment.renderString(template, {
+      roleInstruction: 'Use only supplied evidence.', role: 'developer', blockDescriptors,
+      maxInstances: 5, mode: 'delimited', knownDeliveryFormats: KNOWN_DELIVERY_FORMATS
+    })
+    expect(blockDescriptors.filter(({ name, candidateSource }) =>
+      !prompt.includes(`### ${name}\nCandidate source: ${candidateSource}.`))).toEqual([])
+    expect(blockDescriptors.filter(({ presentationOptions }) => presentationOptions &&
+      !prompt.includes(JSON.stringify(presentationOptions)))).toEqual([])
+    expect(prompt).toContain('shared explicitly supplied product')
+    expect(prompt).toMatch(/at\s+least\s+two distinct explicitly supplied known formats/)
+    expect(prompt).toContain(KNOWN_DELIVERY_FORMATS.join(', '))
+    expect(prompt).not.toContain('### learning-spotlight')
+    const withoutOptions = templateEnvironment.renderString(template, {
+      roleInstruction: 'Use only supplied evidence.', role: 'developer',
+      blockDescriptors: [{ name: 'learning-stats', candidateSource: 'metrics' }],
+      maxInstances: 5, mode: 'delimited'
+    })
+    expect(withoutOptions).not.toContain('### continue-learning')
+    expect(withoutOptions).not.toContain('presentation options:')
+    const limitedCohorts = templateEnvironment.renderString(template, {
+      roleInstruction: 'Use only supplied evidence.', role: 'developer',
+      blockDescriptors: [{
+        name: 'suggested-cohorts',
+        candidateSource: 'cohorts',
+        presentationOptions: [{ key: 'spotlight', selectedCounts: [1] }]
+      }],
+      maxInstances: 5, mode: 'delimited'
+    })
+    expect(limitedCohorts).toContain('`spotlight`: one prominent cohort')
+    expect(limitedCohorts).not.toContain('comparison-table')
+    expect(limitedCohorts).not.toContain('featured-stack')
+  })
+
+  it.each([
+    ['delimited', false], ['delimited', true], ['structured', false], ['structured', true]
+  ])('renders valid %s schemas and examples for every block (adaptive=%s)', (format, adaptive) => {
+    const capabilities = adaptive
+      ? [COHORT_PRESENTATION_CAPABILITY, ...Object.values(ADAPTIVE_PRESENTATIONS).map(item => item.capability)]
+      : []
+    const context = buildGuideRequest({ ...roleWithDetailedPath().context, capabilities })
+    const request = format === 'structured' ? structuredGuideRequest(context) : context.request
+    const prompt = request.systemInstruction.parts[0].text
+    const payload = JSON.parse(request.contents[0].parts[0].text)
+    const examples = context.availableBlocks.map(name => {
+      const blockSection = prompt.split(`### ${name}\n`)[1]
+      const match = blockSection.match(/\*\*Example selection\*\* \(placeholder only\):\n```json\n([^\n]+)\n```/)
+      const example = JSON.parse(match[1])
+      const tokens = context.candidateTokensByBlock[name]
+      const selected = name === 'continue-learning' ? tokens : tokens.slice(0, 1)
+      const candidate = format === 'structured'
+        ? { ...example, tokens: selected }
+        : { ...example, rows: selected.map(value => [[{ type: 'token', value }]]) }
+      const result = format === 'structured'
+        ? resolveStructuredGuideResponse(JSON.stringify({ sections: [candidate] }), context)
+        : resolveGuideResponse(JSON.stringify(candidate), context)
+      return { name, example, selectedBlock: result.sections[0].block }
+    })
+    expect(context.availableBlocks).toEqual(Object.keys(GUIDE_BLOCKS))
+    expect(candidateSchemaMismatches(payload, prompt)).toEqual([])
+    expect(examples.map(({ selectedBlock }) => selectedBlock)).toEqual(context.availableBlocks)
+    expect(examples.map(({ name, example }) => ({ name, example }))).toEqual(context.availableBlocks.map(name => ({
+      name,
+      example: format === 'structured'
+        ? { block: name, tokens: ['{{candidate:EXAMPLE}}'] }
+        : { block: name, rows: [[[{ type: 'token', value: '{{candidate:EXAMPLE}}' }]]] }
+    })))
+  })
+
+  it.each(['DEMO_USER_011', 'DEMO_USER_012', 'DEMO_USER_013', 'DEMO_USER_014'])(
+    'describes the actual candidate fields for %s', learnerId => {
+      const context = buildGuideRequest(loadRoleContext(learnerId))
+      const payload = JSON.parse(context.request.contents[0].parts[0].text)
+      expect(candidateSchemaMismatches(payload, context.request.systemInstruction.parts[0].text)).toEqual([])
+    }
+  )
+
+  it('describes eligible cohort recommendations and explicit comparison products', () => {
+    const learnerId = 'DEMO_USER_012'
+    const details = loadDetailData()
+    const cohortIds = buildSuggestedCohortsData(details).items.slice(0, 2).map(item => item.id)
+    const context = buildGuideRequest({
+      ...loadRoleContext(learnerId), capabilities: [COHORT_PRESENTATION_CAPABILITY]
+    }, {
+      cohortInventory: {
+        schemaVersion: 1, demoOnly: true, source: 'synthetic-cohort-activity',
+        learners: [{
+          learnerId, enrolledCohortIds: [], startedCohortIds: [], completedCohortIds: [],
+          inventoryComplete: true
+        }]
+      },
+      cohortPresentationMetadata: {
+        schemaVersion: 1, demoOnly: true, source: 'synthetic-demo',
+        productsByCohort: Object.fromEntries(cohortIds.map(id => [id, ['Synthetic product']]))
+      }
+    })
+    const payload = JSON.parse(context.request.contents[0].parts[0].text)
+    expect(payload.candidates.discovery.some(item => item.kind === 'cohort')).toBe(true)
+    expect(payload.candidates.cohorts.filter(item => item.products?.length)).toHaveLength(2)
+    expect(candidateSchemaMismatches(payload, context.request.systemInstruction.parts[0].text)).toEqual([])
+  })
+
+  it('documents the current selectable blocks, candidate sources, and adaptive choices', () => {
+    const inventory = guide.slice(
+      guide.indexOf('## Current For You runtime reference'),
+      guide.indexOf('### Candidate projection and source resolution')
+    )
+    expect(inventory).toBeTruthy()
+    expect(Object.entries(GUIDE_BLOCKS).filter(([name, descriptor]) =>
+      !inventory.includes(`| \`${name}\` | \`${descriptor.candidateSource}\` |`))).toEqual([])
+    expect(Object.values(ADAPTIVE_PRESENTATIONS).flatMap(spec => spec.keys)
+      .filter(key => !inventory.includes(`\`${key}\``))).toEqual([])
+    expect(inventory).toContain('`learning-spotlight` exists in legacy block infrastructure but is not in the')
+  })
+
   it('parses Arco-style sections across fragmented separators and rejects truncation', () => {
     const { GuideSectionStream } = require('../actions/ai-content/section-stream')
     const first = { block: 'a', rows: [] }
@@ -195,8 +431,8 @@ describe('complete block guide generation foundation', () => {
     const result = await generateCompleteGuideContent(input, fake)
     const request = fake.requests[0]
     const payload = JSON.parse(request.contents[0].parts[0].text)
-    expect(request.systemInstruction.parts[0].text).toContain(
-      guide.slice(guide.indexOf('## Appendix D — Selection-only streaming contract')))
+    expect(request.systemInstruction.parts[0].text).toContain('## MANDATORY: EXL selection-only block output')
+    expect(request.systemInstruction.parts[0].text).toContain('## Section-delimited response')
     expect(request.systemInstruction.parts[0].text).not.toContain('Do not return Markdown, explanations outside JSON, code fences, comments, HTML, CSS, JavaScript or `===` separators.')
     expect(request.systemInstruction.parts[0].text).not.toContain('Write only concise plain-text explanations')
     expect(payload.role).toBe(role)
@@ -348,7 +584,7 @@ describe('complete block guide generation foundation', () => {
           { block: 'achievements', items: [data.candidates.achievements[0].ref] }
         ]
       })
-      expect(input.requiredBlocks).toEqual([])
+      expect(input.requiredBlocks).toEqual(['personalized-hero-carousel'])
       expect(result.slice(1, -1).map(event => event.block)).toEqual([
         'skills-development', 'learning-stats', 'explore-categories', 'recommended-learning', 'achievements'
       ])
@@ -371,16 +607,7 @@ describe('complete block guide generation foundation', () => {
     })
 
   it('only offers a detailed learning path with complete explicit membership and preserves its order', async () => {
-    const context = structuredClone(loadRoleContext('DEMO_USER_012'))
-    const enrolled = context.learnerContext.activity.enrollments
-    const program = enrolled.find(item => item.type === 'learningProgram')
-    const started = enrolled.find(item => item.type === 'course' && item.state === 'STARTED')
-    const catalogProgram = context.learnerContext.catalog.learningPrograms.find(item => item.id === program.loId)
-    const evidence = context.learnerContext.learning.programs.find(item => item.loId === program.loId)
-    catalogProgram.courseIds = [started.loId]
-    evidence.courseIds = [started.loId]
-    program.state = started.state
-    program.progressPercent = started.progressPercent
+    const { context, catalogProgram, started } = roleWithDetailedPath()
     const createClient = () => ({
       generateContent: async request => {
         const input = JSON.parse(request.contents[0].parts[0].text)
@@ -423,6 +650,162 @@ describe('complete block guide generation foundation', () => {
     expect(events[1].html).toContain(sent.candidates.discovery[4].title)
     expect(events[2].html).toContain(String(sent.candidates.started[0].progressPercent))
     expect(events[5]).toMatchObject({ type: 'done', role, demoOnly: true })
+  })
+
+  it('preserves recorded delivery formats in selected recommendations', async () => {
+    const roleContext = loadRoleContext('DEMO_USER_012')
+    const formats = ['VILT', 'On-Demand']
+    const provider = {
+      createClient: () => ({
+        generateContent: async request => {
+          const candidates = JSON.parse(request.contents[0].parts[0].text).candidates.discovery
+          const selected = formats.map(format => {
+            const course = roleContext.learnerContext.catalog.courses.find(item =>
+              item.deliveryFormat === format &&
+              candidates.some(candidate => candidate.title === item.title))
+            return candidates.find(candidate => candidate.title === course.title).token
+          })
+          return JSON.stringify({ block: 'recommended-learnings', rows: selected.map(value => [[{ type: 'token', value }]]) })
+        }
+      })
+    }
+    const events = await buildCompleteGuideEvents({ learnerId: 'DEMO_USER_012', query: 'Find learning' }, { provider })
+    const html = events.find(event => event.block === 'recommended-learnings').html
+    for (const format of formats) expect(html).toContain(`<strong>Learning format:</strong> ${format}`)
+  })
+
+  it.each([
+    'DEMO_USER_011',
+    'DEMO_USER_012',
+    'DEMO_USER_013',
+    'DEMO_USER_014'
+  ])('projects complete guide evidence for persona %s', learnerId => {
+    const context = loadRoleContext(learnerId)
+    const guide = buildGuideRequest(context)
+    const payload = JSON.parse(guide.request.contents[0].parts[0].text)
+    expect(payload.requiredBlocks).toEqual(['personalized-hero-carousel'])
+    expect(payload.profileSkills).toEqual(context.profileContext.skills)
+    expect(payload.productPreferences).toEqual(context.profileContext.productPreferences)
+    expect(payload.learnerActivity).toEqual({
+      enrolled: context.learnerContext.summary.overall.enrolled,
+      started: context.learnerContext.summary.overall.started,
+      completed: context.learnerContext.summary.overall.completed
+    })
+    expect(payload.availableBlocks).not.toContain('personalized-hero-carousel')
+    expect(payload.availableBlocks).toContain('suggested-cohorts')
+    expect(payload.candidates.cohorts.length).toBeGreaterThan(0)
+  })
+
+  it('resolves an administrator provider selection in order from request-local cohort tokens', async () => {
+    let payload
+    const events = await buildCompleteGuideEvents({
+      learnerId: 'DEMO_USER_013',
+      capabilities: [COHORT_PRESENTATION_CAPABILITY]
+    }, {
+      provider: {
+        createClient: () => ({
+          generateContent: async request => {
+            payload = JSON.parse(request.contents[0].parts[0].text)
+            return adaptiveModelOutput([{
+              block: 'suggested-cohorts',
+              items: [payload.candidates.cohorts[3].ref, payload.candidates.cohorts[0].ref],
+              presentation: 'wide-pair'
+            }])
+          }
+        })
+      }
+    })
+    const context = loadRoleContext('DEMO_USER_013')
+    const snapshot = events.find(event => event.type === 'cohort-candidates')
+    const section = events.find(event => event.type === 'section' && event.block === 'suggested-cohorts')
+    expect(payload.role).toBe('administrator')
+    expect(payload.profileInterests).toEqual({
+      interests: context.profileContext.interests,
+      industryInterests: context.profileContext.industryInterests,
+      learningInterests: context.profileContext.learningInterests
+    })
+    expect(payload.profileSkills).toEqual(context.profileContext.skills)
+    expect(payload.productPreferences).toEqual(context.profileContext.productPreferences)
+    expect(payload.learnerActivity).toEqual({
+      enrolled: context.learnerContext.summary.overall.enrolled,
+      started: context.learnerContext.summary.overall.started,
+      completed: context.learnerContext.summary.overall.completed
+    })
+    expect(payload.blockDescriptors.some(item => item.name === 'suggested-cohorts')).toBe(true)
+    expect(snapshot.items).toHaveLength(payload.candidates.cohorts.length)
+    expect(section.cohortPresentation).toEqual({
+      block: 'suggested-cohorts',
+      version: 1,
+      presentation: 'wide-pair',
+      selectedCohortIds: [snapshot.items[3].id, snapshot.items[0].id]
+    })
+    expect(JSON.stringify(payload)).not.toContain(snapshot.items[0].id)
+    expect(snapshot.items.every(item => Object.keys(item).sort().join(',') ===
+      'category,description,duration,id,status,title')).toBe(true)
+  })
+
+  it.each([
+    ['DEMO_USER_011', 'business-user', 'omit'],
+    ['DEMO_USER_012', 'developer', 'spotlight'],
+    ['DEMO_USER_013', 'administrator', 'omit'],
+    ['DEMO_USER_014', 'business-leader', 'wide-pair']
+  ])('accepts deterministic provider-selected compositions for persona %s', async (learnerId, role, cohortMode) => {
+    const requests = []
+    const provider = {
+      createClient: () => ({
+        generateContent: async request => {
+          requests.push(request)
+          const data = JSON.parse(request.contents[0].parts[0].text)
+          const sections = data.availableBlocks.includes('recommended-learnings')
+            ? [{ block: 'recommended-learnings', items: [data.candidates.discovery[0].ref] }]
+            : []
+          if (cohortMode === 'spotlight') {
+            sections.unshift({
+              block: 'suggested-cohorts',
+              items: [data.candidates.cohorts[0].ref],
+              presentation: 'spotlight'
+            })
+          } else if (cohortMode === 'wide-pair') {
+            sections.push({
+              block: 'suggested-cohorts',
+              items: data.candidates.cohorts.slice(0, 2).map(item => item.ref),
+              presentation: 'wide-pair'
+            })
+          }
+          if (data.availableBlocks.includes('personalized-learning-paths')) {
+            sections.push({
+              block: 'personalized-learning-paths',
+              items: [data.candidates.programs[0].ref]
+            })
+          }
+          return adaptiveModelOutput(sections)
+        }
+      })
+    }
+    const events = await buildCompleteGuideEvents({
+      learnerId,
+      capabilities: [COHORT_PRESENTATION_CAPABILITY],
+      query: 'Find relevant learning'
+    }, { provider })
+    expect(events.some(event => event.block === 'personalized-hero-carousel')).toBe(true)
+    expect(events.at(-1)).toMatchObject({ type: 'done', role, demoOnly: true })
+    const sent = JSON.parse(requests[0].contents[0].parts[0].text)
+    expect(sent.requiredBlocks).toEqual(['personalized-hero-carousel'])
+    expect(sent.profileSkills).toEqual(loadRoleContext(learnerId).profileContext.skills)
+    expect(events.filter(event => event.type === 'section'
+      && event.block === 'suggested-cohorts')).toHaveLength(
+      cohortMode === 'omit' ? 0 : 1
+    )
+    if (cohortMode === 'spotlight') {
+      expect(events.find(event => event.type === 'section'
+        && event.block === 'suggested-cohorts').cohortPresentation)
+        .toMatchObject({ presentation: 'spotlight' })
+    }
+    if (cohortMode === 'wide-pair') {
+      expect(events.find(event => event.type === 'section'
+        && event.block === 'suggested-cohorts').cohortPresentation)
+        .toMatchObject({ presentation: 'wide-pair' })
+    }
   })
 
   it('serves complete-guide events as buffered NDJSON without changing the existing endpoint', async () => {
@@ -535,6 +918,131 @@ describe('complete block guide generation foundation', () => {
       expect(input.recentPages).toEqual([expect.objectContaining({ source: 'browser-observed' })])
       expect(input).not.toHaveProperty('explicitUserQuery')
     } finally {
+      server.removeAllListeners()
+    }
+  })
+
+  it('retains only completed server-generated compositions per preview session and learner', async () => {
+    let calls = 0
+    const server = createServer({
+      async * streamGuide ({ learnerId }) {
+        calls++
+        yield { type: 'section', index: 0, block: 'personalized-hero-carousel', html: '<div></div>' }
+        yield { type: 'section', index: 1, block: 'learning-stats', html: `<div>${learnerId}-${calls}</div>` }
+        yield { type: 'done', role: 'developer', demoOnly: true }
+      }
+    })
+    const dispatch = (learnerId, previewSession) => new Promise(resolve => {
+      const { profileContext } = loadRoleContext(learnerId)
+      const profile = Object.fromEntries(
+        ['role', 'interests', 'industryInterests', 'learningInterests'].map(key => [key, profileContext[key]])
+      )
+      const request = Object.assign(Readable.from([JSON.stringify({ learnerId, profile, stream: true, previewSession })]), {
+        method: 'POST', url: '/api/generate',
+        headers: { host: 'localhost:9081', 'content-type': 'application/json' }
+      })
+      const response = new EventEmitter()
+      const lines = []
+      response.writeHead = () => {}
+      response.write = line => { lines.push(JSON.parse(line)); return true }
+      response.end = () => resolve(lines)
+      server.emit('request', request, response)
+    })
+    try {
+      const session = 'a0000000-0000-4000-8000-000000000001'
+      const first = await dispatch('DEMO_USER_012', session)
+      expect(await dispatch('DEMO_USER_012', session)).toEqual(first)
+      expect(calls).toBe(1)
+      const otherLearner = await dispatch('DEMO_USER_011', session)
+      expect(otherLearner).not.toEqual(first)
+      expect(await dispatch('DEMO_USER_011', session)).toEqual(otherLearner)
+      expect(await dispatch('DEMO_USER_012', 'a0000000-0000-4000-8000-000000000002')).not.toEqual(first)
+      expect(calls).toBe(3)
+    } finally {
+      server.removeAllListeners()
+    }
+  })
+
+  it('does not retain an incomplete preview composition', async () => {
+    let calls = 0
+    const server = createServer({
+      async * streamGuide () {
+        calls++
+        yield { type: 'section', index: 0, block: 'personalized-hero-carousel', html: '<div></div>' }
+        if (calls === 1) throw new Error('Synthetic failure')
+        yield { type: 'section', index: 1, block: 'learning-stats', html: '<div></div>' }
+        yield { type: 'done', role: 'developer', demoOnly: true }
+      }
+    })
+    const { profileContext } = loadRoleContext('DEMO_USER_012')
+    const profile = Object.fromEntries(
+      ['role', 'interests', 'industryInterests', 'learningInterests'].map(key => [key, profileContext[key]])
+    )
+    const dispatch = () => new Promise(resolve => {
+      const request = Object.assign(Readable.from([JSON.stringify({
+        learnerId: 'DEMO_USER_012', profile, stream: true, previewSession: 'a0000000-0000-4000-8000-000000000001'
+      })]), {
+        method: 'POST', url: '/api/generate',
+        headers: { host: 'localhost:9081', 'content-type': 'application/json' }
+      })
+      const response = new EventEmitter()
+      const lines = []
+      response.writeHead = () => {}
+      response.write = line => { lines.push(JSON.parse(line)); return true }
+      response.end = () => resolve(lines)
+      server.emit('request', request, response)
+    })
+    try {
+      expect((await dispatch()).at(-1).type).toBe('error')
+      expect((await dispatch()).at(-1).type).toBe('done')
+      expect((await dispatch()).at(-1).type).toBe('done')
+      expect(calls).toBe(2)
+    } finally {
+      server.removeAllListeners()
+    }
+  })
+
+  it('returns the same retained composition when preview requests overlap', async () => {
+    let calls = 0
+    let release
+    const firstWaiting = new Promise(resolve => { release = resolve })
+    const server = createServer({
+      async * streamGuide () {
+        const call = ++calls
+        if (call === 1) await firstWaiting
+        yield { type: 'section', index: 0, block: 'personalized-hero-carousel', html: '<div></div>' }
+        yield { type: 'section', index: 1, block: 'learning-stats', html: `<div>${call}</div>` }
+        yield { type: 'done', role: 'developer', demoOnly: true }
+      }
+    })
+    const { profileContext } = loadRoleContext('DEMO_USER_012')
+    const profile = Object.fromEntries(
+      ['role', 'interests', 'industryInterests', 'learningInterests'].map(key => [key, profileContext[key]])
+    )
+    const dispatch = () => new Promise(resolve => {
+      const request = Object.assign(Readable.from([JSON.stringify({
+        learnerId: 'DEMO_USER_012', profile, stream: true, previewSession: 'a0000000-0000-4000-8000-000000000001'
+      })]), {
+        method: 'POST', url: '/api/generate',
+        headers: { host: 'localhost:9081', 'content-type': 'application/json' }
+      })
+      const response = new EventEmitter()
+      const lines = []
+      response.writeHead = () => {}
+      response.write = line => { lines.push(JSON.parse(line)); return true }
+      response.end = () => resolve(lines)
+      server.emit('request', request, response)
+    })
+    try {
+      const first = dispatch()
+      await new Promise(resolve => setImmediate(resolve))
+      const second = await dispatch()
+      release()
+      expect(await first).toEqual(second)
+      expect(await dispatch()).toEqual(second)
+      expect(calls).toBe(2)
+    } finally {
+      release()
       server.removeAllListeners()
     }
   })
