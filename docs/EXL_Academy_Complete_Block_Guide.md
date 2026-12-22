@@ -25,15 +25,16 @@ and the current inventory below; the Nunjucks template is the prompt source.
 The backend builds an independently validated candidate array for each
 descriptor's `candidateSource`, omits descriptors with no candidates, and allows
 one to five distinct AI-selected sections. The section and item order chosen
-by the model is preserved. The hero is backend-owned and is not an AI selection.
+by the model is preserved, except that state-grouped program presentations
+display started programs before enrolled programs. The hero is backend-owned and is not an AI selection.
 
 | Runtime block ID | Candidate source | Select when source data is present and useful | Presentation |
 |---|---|---|---|
-| `continue-learning` | `started` | Explicitly started courses; select every candidate once. | `progress-grid` (default), `resume-list`, `featured-progress` |
+| `continue-learning` | `started` | Explicitly started courses; select every candidate once. | `progress-grid` (default), `resume-list`, `featured-progress`, `resume-hero`, `scrolling-row` |
 | `recommended-learning` | `courseDiscovery` | Eligible, unrecorded catalog courses; select at most six. | `discovery-grid` (default), `featured-discovery`, `format-shelves`, `compact-list` |
-| `recommended-learnings` | `discovery` | Eligible unrecorded courses and, only with complete cohort-activity coverage, eligible cohorts; select at most six. | Existing content-specific collection cards; no AI layout key. |
+| `recommended-learnings` | `discovery` | Eligible unrecorded courses and, only with complete cohort-activity coverage, eligible cohorts; select at most six. | `mixed-shelf` (default), `featured-shelf`, `role-shelf`, `single-recommendation` |
 | `suggested-cohorts` | `cohorts` | Source cohorts with `UPCOMING` or `IN_PROGRESS` status. This source is not proof of learner enrollment or a complete learner-specific cohort activity inventory. | `featured-stack`, `compact-grid`, `wide-pair`, `spotlight`, or `comparison-table` when advertised; otherwise selected-only carousel. |
-| `personalized-learning-paths` | `programs` | Explicitly enrolled or started learning programs. | Existing program collection cards; no AI layout key. |
+| `personalized-learning-paths` | `programs` | Explicitly enrolled or started learning programs. | `status-grouped` (default), `continue-path-hero`, `path-list`, `single-path`, `title-led-tiles` |
 | `learning-path` | `paths` | A single enrolled program with explicit membership and sufficient member activity; select one path. | `guided-timeline` (default), `compact-stepper` |
 | `learning-stats` | `metrics` | Available, non-null recorded metrics. | Existing stats decorator; no AI layout key. |
 | `skills-development` | `skills` | Explicit synthetic skills supported by validated evidence. | Existing skills decorator; no AI layout key. |
@@ -71,6 +72,14 @@ activity inventory; the existing role inventories are incomplete, so they do
 not currently produce cohort recommendation candidates. Suggested Cohorts is a
 separate source and does not imply enrollment. Do not infer formats, schedules,
 images, ratings, progress or program membership.
+
+The role-demo program records provide different layout opportunities:
+`DEMO_USER_011` has one enrolled program, `DEMO_USER_012` has five enrolled
+programs, `DEMO_USER_013` has three enrolled programs, and `DEMO_USER_014`
+has one enrolled and one started program. These are fictional activity records.
+The model still chooses the block, records and compatible presentation; a
+particular presentation is not guaranteed. Restart the backend after changes
+to the fixture or prompt.
 
 The private request-local mapping resolves each selected token for its own
 block. Course and cohort opaque references cannot be replayed across requests;

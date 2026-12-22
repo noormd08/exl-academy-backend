@@ -21,7 +21,7 @@ function validateFixtures (learnerData, activityData) {
   for (const learner of learnerData.learners) {
     assert.ok(isRecord(learner), 'Each demo learner profile must be an object')
     assert.ok(typeof learner.id === 'string', 'Invalid demo learner ID')
-    assert.match(learner.id, /^DEMO_USER_[0-9]{3}$/, 'Invalid demo learner ID')
+    assert.match(learner.id, /^DEMO_USER_(?:[0-9]{3}|01[1-4]_1)$/, 'Invalid demo learner ID')
     assert.ok(!learnerIds.has(learner.id), `Duplicate demo learner ID: ${learner.id}`)
     learnerIds.add(learner.id)
     assert.ok(hasText(learner.personaId) && hasText(learner.jobRole), 'Missing persona or job role')

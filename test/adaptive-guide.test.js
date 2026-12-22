@@ -1,16 +1,22 @@
 const { loadRoleContext } = require('../actions/mock-profile/context')
 const {
   ADAPTIVE_PRESENTATIONS, COHORT_PRESENTATION_CAPABILITY, buildGuideRequest,
-  structuredGuideRequest, resolveStructuredGuideResponse, resolveGuideResponse
+  structuredGuideRequest, resolveStructuredGuideResponse, resolveGuideResponse, normalizeAdaptivePresentation
 } = require('../actions/ai-content/complete-guide')
 const { buildCompleteGuideEvents, streamCompleteGuideEvents } = require('../actions/ai-content/complete-guide-page')
 
 const capabilities = Object.values(ADAPTIVE_PRESENTATIONS).map(item => item.capability)
+const requiredSections = [
+  'suggested-cohorts', 'continue-learning', 'recommended-learnings', 'personalized-learning-paths'
+]
 const input = context => JSON.parse(context.request.contents[0].parts[0].text)
 const role = () => {
   const context = structuredClone(loadRoleContext('DEMO_USER_012'))
   const enrollments = context.learnerContext.activity.enrollments
   const program = enrollments.find(item => item.type === 'learningProgram')
+  context.learnerContext.activity.enrollments = enrollments.filter(item =>
+    item.type !== 'learningProgram' || item.loId === program.loId)
+  context.learnerContext.learning.programs = context.learnerContext.learning.programs.filter(item => item.loId === program.loId)
   const started = enrollments.find(item => item.type === 'course' && item.state === 'STARTED')
   context.learnerContext.catalog.learningPrograms.find(item => item.id === program.loId).courseIds = [started.loId]
   context.learnerContext.learning.programs.find(item => item.loId === program.loId).courseIds = [started.loId]
@@ -42,12 +48,40 @@ describe('Complete-guide adaptive presentation contract', () => {
     const legacy = buildGuideRequest(loadRoleContext('DEMO_USER_012'))
     expect(input(legacy).blockDescriptors.find(item => item.name === 'continue-learning')).not.toHaveProperty('presentationOptions')
     const schema = structuredGuideRequest(context).generationConfig.responseSchema.properties.sections.items
-    expect(schema.anyOf).toHaveLength(4)
+    expect(schema.anyOf).toHaveLength(Object.keys(ADAPTIVE_PRESENTATIONS).length + 1)
     expect(schema.anyOf.slice(1).map(branch => branch.properties.block.enum[0]))
       .toEqual(Object.keys(ADAPTIVE_PRESENTATIONS))
     expect(() => buildGuideRequest({ ...role(), capabilities: [...capabilities, capabilities[0]] })).toThrow()
     expect(() => buildGuideRequest({ ...role(), capabilities: ['unknown'] })).toThrow()
     expect(() => buildGuideRequest({ ...role(), capabilities: [...capabilities, COHORT_PRESENTATION_CAPABILITY] })).not.toThrow()
+  })
+
+  it('requires requested My Hub sections only when eligible candidates exist', () => {
+    const context = buildGuideRequest({ ...role(), capabilities, requiredSections })
+    expect(context.requiredSections).toEqual(requiredSections)
+    expect(input(context).requiredSections).toEqual(requiredSections)
+    expect(context.request.systemInstruction.parts[0].text).toContain(requiredSections.join(', '))
+
+    const withoutStartedCourses = role()
+    withoutStartedCourses.learnerContext.activity.enrollments =
+      withoutStartedCourses.learnerContext.activity.enrollments.filter(item => item.state !== 'STARTED' || item.type !== 'course')
+    withoutStartedCourses.learnerContext.summary.overall.started = 0
+    const filtered = buildGuideRequest({ ...withoutStartedCourses, capabilities, requiredSections })
+    expect(filtered.requiredSections).not.toContain('continue-learning')
+    expect(filtered.availableBlocks).not.toContain('continue-learning')
+    expect(filtered.requiredSections).toEqual(requiredSections.filter(block => block !== 'continue-learning'))
+    expect(() => buildGuideRequest({ ...role(), requiredSections: ['achievements'] })).toThrow()
+  })
+
+  it('rejects a response that omits an eligible required section', () => {
+    const context = buildGuideRequest({ ...role(), capabilities, requiredSections })
+    const selected = [
+      section(context, 'suggested-cohorts', undefined, tokens(context, 'suggested-cohorts').slice(0, 1)),
+      section(context, 'continue-learning', undefined, tokens(context, 'continue-learning')),
+      section(context, 'recommended-learnings', undefined, tokens(context, 'recommended-learnings').slice(0, 1))
+    ]
+    expect(() => resolve(context, selected))
+      .toThrow('The guide response omitted eligible section personalized-learning-paths.')
   })
 
   it.each(['structured', 'delimited'])('resolves %s selected records and fallback independently', format => {
@@ -97,6 +131,31 @@ describe('Complete-guide adaptive presentation contract', () => {
       .sections[0].presentation.key).toBe('discovery-grid')
   })
 
+  it('accepts the resume hero only for a single started course', () => {
+    const spec = ADAPTIVE_PRESENTATIONS['continue-learning']
+    expect(normalizeAdaptivePresentation(spec, 'resume-hero', [{}])).toBe('resume-hero')
+    expect(normalizeAdaptivePresentation(spec, 'resume-hero', [{}, {}])).toBe('progress-grid')
+    expect(normalizeAdaptivePresentation(spec, 'resume-hero', [])).toBe('progress-grid')
+  })
+
+  it('validates collection layouts against selected counts and recorded states', () => {
+    const recommendations = ADAPTIVE_PRESENTATIONS['recommended-learnings']
+    const paths = ADAPTIVE_PRESENTATIONS['personalized-learning-paths']
+    expect(normalizeAdaptivePresentation(recommendations, 'featured-shelf', [{}])).toBe('mixed-shelf')
+    expect(normalizeAdaptivePresentation(recommendations, 'single-recommendation', [{}])).toBe('single-recommendation')
+    expect(normalizeAdaptivePresentation(paths, 'continue-path-hero', [
+      { item: { state: 'STARTED' } }, { item: { state: 'ENROLLED' } }
+    ])).toBe('continue-path-hero')
+    expect(normalizeAdaptivePresentation(paths, 'continue-path-hero', [
+      { item: { state: 'STARTED' } }, { item: { state: 'STARTED' } }
+    ])).toBe('status-grouped')
+    expect(normalizeAdaptivePresentation(paths, 'single-path', [{ state: 'STARTED' }])).toBe('status-grouped')
+    expect(normalizeAdaptivePresentation(paths, 'single-path', [{ state: 'ENROLLED' }])).toBe('single-path')
+    expect(normalizeAdaptivePresentation(paths, 'path-list', Array(5).fill({ state: 'ENROLLED' }))).toBe('path-list')
+    expect(normalizeAdaptivePresentation(ADAPTIVE_PRESENTATIONS['continue-learning'], 'scrolling-row',
+      Array(5).fill({}))).toBe('progress-grid')
+  })
+
   it('rejects duplicate, foreign, incomplete, and model-authored selections', () => {
     const context = contextFor()
     const selected = tokens(context, 'recommended-learning')
@@ -140,5 +199,83 @@ describe('Complete-guide adaptive presentation contract', () => {
     for await (const event of streamCompleteGuideEvents({ learnerId: 'DEMO_USER_012', roleContext, capabilities },
       { provider: { createClient: streamClient } })) streamed.push(event)
     expect(streamed).toEqual(events)
+  })
+
+  it('does not complete My Hub when the model omits required eligible sections', async () => {
+    const roleContext = role()
+    const createClient = () => ({
+      guideOutputFormat: 'structured',
+      generateContent: async request => {
+        const { candidates } = JSON.parse(request.contents[0].parts[0].text)
+        return JSON.stringify({ sections: [
+          { block: 'continue-learning', tokens: candidates.started.map(item => item.token) }
+        ] })
+      }
+    })
+    await expect(buildCompleteGuideEvents({
+      learnerId: 'DEMO_USER_012', roleContext, capabilities, requiredSections
+    }, { provider: { createClient } })).rejects.toThrow('The guide response omitted eligible section suggested-cohorts.')
+  })
+
+  it('transports collection presentations with source-backed selected records', async () => {
+    const roleContext = role()
+    const createClient = () => ({
+      guideOutputFormat: 'structured',
+      generateContent: async request => {
+        const { candidates } = JSON.parse(request.contents[0].parts[0].text)
+        return JSON.stringify({ sections: [
+          {
+            block: 'recommended-learnings', tokens: [candidates.discovery[0].token],
+            presentation: 'single-recommendation'
+          },
+          {
+            block: 'personalized-learning-paths', tokens: [candidates.programs[0].token],
+            presentation: 'continue-path-hero'
+          }
+        ] })
+      }
+    })
+    const events = await buildCompleteGuideEvents({ learnerId: 'DEMO_USER_012', roleContext, capabilities },
+      { provider: { createClient } })
+    expect(events.slice(1, 3).map(event => event.adaptivePresentation.presentation))
+      .toEqual(['single-recommendation', 'continue-path-hero'])
+    expect(events[1].html).not.toContain('Progress (%)')
+    expect(events[2].html).toContain('State:')
+    expect(events[2].html).not.toContain('href="/program/')
+  })
+
+  it.each([
+    ['DEMO_USER_011', ['ENROLLED'], 'single-path'],
+    ['DEMO_USER_012', Array(5).fill('ENROLLED'), 'path-list'],
+    ['DEMO_USER_013', Array(3).fill('ENROLLED'), 'title-led-tiles'],
+    ['DEMO_USER_014', ['ENROLLED', 'STARTED'], 'status-grouped'],
+    ['DEMO_USER_014', ['ENROLLED', 'STARTED'], 'continue-path-hero']
+  ])('offers source-backed program layouts for %s: %s', async (learnerId, states, presentation) => {
+    const roleContext = loadRoleContext(learnerId)
+    const programs = roleContext.learnerContext.activity.enrollments
+      .filter(item => item.type === 'learningProgram' && ['ENROLLED', 'STARTED'].includes(item.state))
+    expect(programs.map(item => item.state)).toEqual(states)
+    const createClient = () => ({
+      guideOutputFormat: 'structured',
+      generateContent: async request => {
+        const candidates = JSON.parse(request.contents[0].parts[0].text).candidates.programs
+        expect(candidates.map(item => item.state)).toEqual(states)
+        expect(candidates.map(item => item.progressPercent)).toEqual(programs.map(item => item.progressPercent))
+        return JSON.stringify({ sections: [{
+          block: 'personalized-learning-paths',
+          tokens: candidates.map(item => item.token),
+          presentation
+        }] })
+      }
+    })
+    const events = await buildCompleteGuideEvents({ learnerId, roleContext, capabilities },
+      { provider: { createClient } })
+    const path = events.find(event => event.block === 'personalized-learning-paths')
+    expect(path.adaptivePresentation.presentation).toBe(presentation)
+    for (const program of programs) expect(path.html).toContain(program.catalogItem.title)
+    expect(events.at(-1).decisions).toContainEqual({
+      block: 'personalized-learning-paths', status: 'selected', presentation,
+      selectedCount: programs.length, fallbackApplied: false
+    })
   })
 })

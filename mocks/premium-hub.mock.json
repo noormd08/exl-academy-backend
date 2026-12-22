@@ -143,6 +143,94 @@
         {"title": "Learning hub guide", "type": "TXT", "href": "/mocks/premium-hub-guide.txt", "download": true}
       ],
       "sandbox": {"status": "provisioning", "canAccess": false, "href": null, "title": "Your next practice environment is being prepared.", "description": "Fictional provisioning example after the completed learning program. No real environment is being created.", "ctaLabel": "Preparing environment"}
+    },
+    {
+      "learnerId": "DEMO_USER_011_1",
+      "name": "Business User B",
+      "programId": "learningProgram:demo-v2-marketo-journeys",
+      "weeks": [
+        {"title": "Week 1: Automation concepts", "status": "IN_PROGRESS", "progressPercent": 25},
+        {"title": "Week 2: Lifecycle and segmentation", "status": "NOT_STARTED", "progressPercent": 0},
+        {"title": "Week 3: Nurture and campaigns", "status": "NOT_STARTED", "progressPercent": 0},
+        {"title": "Week 4: Reporting", "status": "NOT_STARTED", "progressPercent": 0}
+      ],
+      "courses": [
+        {"loId": "course:demo-v2-marketo-journeys-marketo-overview", "state": "STARTED", "progressPercent": 25, "week": 1, "modules": [{"title": "Automation concept practice", "status": "IN_PROGRESS", "progressPercent": 25, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-marketo-journeys-marketo-lifecycle", "state": "ENROLLED", "progressPercent": 0, "week": 2, "modules": [{"title": "Lifecycle practice", "status": "NOT_STARTED", "progressPercent": 0, "deliveryFormat": "VILT"}]},
+        {"loId": "course:demo-v2-marketo-journeys-marketo-segmentation", "state": "ENROLLED", "progressPercent": 0, "week": 2, "modules": [{"title": "Segmentation practice", "status": "NOT_STARTED", "progressPercent": 0, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-marketo-journeys-marketo-nurture", "state": "ENROLLED", "progressPercent": 0, "week": 3, "modules": [{"title": "Nurture planning practice", "status": "NOT_STARTED", "progressPercent": 0, "deliveryFormat": "VILT"}]},
+        {"loId": "course:demo-v2-marketo-journeys-marketo-campaigns", "state": "ENROLLED", "progressPercent": 0, "week": 3, "modules": [{"title": "Campaign review practice", "status": "NOT_STARTED", "progressPercent": 0, "deliveryFormat": "Instructor-Led"}]},
+        {"loId": "course:demo-v2-marketo-journeys-marketo-reporting", "state": "ENROLLED", "progressPercent": 0, "week": 4, "modules": [{"title": "Reporting practice", "status": "NOT_STARTED", "progressPercent": 0, "deliveryFormat": "On-Demand"}]}
+      ],
+      "discussions": [{"subject": "Lifecycle practice", "description": "Fictional discussion: consider a lifecycle example.", "commentCount": 1}],
+      "resources": [{"title": "Business discovery workbook", "type": "TXT", "href": "/mocks/premium-hub-business.txt", "download": true}],
+      "sandbox": {"status": "denied", "canAccess": false, "href": null, "title": "Practice environment access is not assigned.", "description": "Fictional access example only.", "ctaLabel": "Access not assigned"}
+    },
+    {
+      "learnerId": "DEMO_USER_012_1",
+      "name": "Developer B",
+      "programId": "learningProgram:demo-v2-content-platforms",
+      "weeks": [
+        {"title": "Week 1: Content lifecycle", "status": "COMPLETED", "progressPercent": 100},
+        {"title": "Week 2: Authoring and fragments", "status": "IN_PROGRESS", "progressPercent": 67.5},
+        {"title": "Week 3: Models and platform foundations", "status": "IN_PROGRESS", "progressPercent": 30},
+        {"title": "Week 4: Schema modeling", "status": "NOT_STARTED", "progressPercent": 0}
+      ],
+      "courses": [
+        {"loId": "course:demo-v2-content-platforms-content-lifecycle", "state": "COMPLETED", "progressPercent": 100, "week": 1, "modules": [{"title": "Content lifecycle practice", "status": "COMPLETED", "progressPercent": 100, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-content-platforms-aem-authoring", "state": "COMPLETED", "progressPercent": 100, "week": 2, "modules": [{"title": "Authoring structure practice", "status": "COMPLETED", "progressPercent": 100, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-content-platforms-aem-fragments", "state": "STARTED", "progressPercent": 35, "week": 2, "modules": [{"title": "Fragment design practice", "status": "IN_PROGRESS", "progressPercent": 35, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-content-platforms-aem-models", "state": "ENROLLED", "progressPercent": 0, "week": 3, "modules": [{"title": "Content model practice", "status": "NOT_STARTED", "progressPercent": 0, "deliveryFormat": "VILT"}]},
+        {"loId": "course:demo-v2-content-platforms-aep-foundations", "state": "STARTED", "progressPercent": 60, "week": 3, "modules": [{"title": "Platform concepts practice", "status": "IN_PROGRESS", "progressPercent": 60, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-content-platforms-aep-xdm", "state": "ENROLLED", "progressPercent": 0, "week": 4, "modules": [{"title": "Schema modeling practice", "status": "NOT_STARTED", "progressPercent": 0, "deliveryFormat": "On-Demand"}]}
+      ],
+      "discussions": [{"subject": "Content structure", "description": "Fictional discussion: review a content model.", "commentCount": 2}],
+      "resources": [{"title": "Web development practice workbook", "type": "TXT", "href": "/mocks/premium-hub-web.txt", "download": true}],
+      "sandbox": {"status": "denied", "canAccess": false, "href": null, "title": "Practice environment access is not assigned.", "description": "Fictional access example only.", "ctaLabel": "Access not assigned"}
+    },
+    {
+      "learnerId": "DEMO_USER_013_1",
+      "name": "Administrator B",
+      "programId": "learningProgram:demo-v2-cloud-devops",
+      "weeks": [
+        {"title": "Week 1: Cloud foundations", "status": "COMPLETED", "progressPercent": 100},
+        {"title": "Week 2: Networks and identity", "status": "IN_PROGRESS", "progressPercent": 65},
+        {"title": "Week 3: Cloud platforms", "status": "IN_PROGRESS", "progressPercent": 45},
+        {"title": "Week 4: Delivery pipelines", "status": "NOT_STARTED", "progressPercent": 0}
+      ],
+      "courses": [
+        {"loId": "course:demo-v2-cloud-devops-cloud-basics", "state": "COMPLETED", "progressPercent": 100, "week": 1, "modules": [{"title": "Cloud foundations practice", "status": "COMPLETED", "progressPercent": 100, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-cloud-devops-cloud-networks", "state": "COMPLETED", "progressPercent": 100, "week": 2, "modules": [{"title": "Network practice", "status": "COMPLETED", "progressPercent": 100, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-cloud-devops-cloud-identity", "state": "STARTED", "progressPercent": 30, "week": 2, "modules": [{"title": "Identity review practice", "status": "IN_PROGRESS", "progressPercent": 30, "deliveryFormat": "Instructor-Led"}]},
+        {"loId": "course:demo-v2-cloud-devops-aws-foundations", "state": "STARTED", "progressPercent": 70, "week": 3, "modules": [{"title": "Service selection practice", "status": "IN_PROGRESS", "progressPercent": 70, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-cloud-devops-azure-foundations", "state": "STARTED", "progressPercent": 20, "week": 3, "modules": [{"title": "Resource organization practice", "status": "IN_PROGRESS", "progressPercent": 20, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-cloud-devops-delivery-pipelines", "state": "ENROLLED", "progressPercent": 0, "week": 4, "modules": [{"title": "Pipeline planning practice", "status": "NOT_STARTED", "progressPercent": 0, "deliveryFormat": "VILT"}]}
+      ],
+      "discussions": [{"subject": "Cloud access review", "description": "Fictional discussion: consider a sample access review.", "commentCount": 1}],
+      "resources": [{"title": "Cloud administration workbook", "type": "TXT", "href": "/mocks/premium-hub-cloud.txt", "download": true}],
+      "sandbox": {"status": "denied", "canAccess": false, "href": null, "title": "Practice environment access is not assigned.", "description": "Fictional access example only.", "ctaLabel": "Access not assigned"}
+    },
+    {
+      "learnerId": "DEMO_USER_014_1",
+      "name": "Business Leader B",
+      "programId": "learningProgram:demo-v2-workfront-collaboration",
+      "weeks": [
+        {"title": "Week 1: Collaboration foundations", "status": "COMPLETED", "progressPercent": 100},
+        {"title": "Week 2: Workspaces and intake", "status": "IN_PROGRESS", "progressPercent": 77.5},
+        {"title": "Week 3: Proofing and handoffs", "status": "IN_PROGRESS", "progressPercent": 27.5},
+        {"title": "Week 4: Reporting", "status": "NOT_STARTED", "progressPercent": 0}
+      ],
+      "courses": [
+        {"loId": "course:demo-v2-workfront-collaboration-collaboration-basics", "state": "COMPLETED", "progressPercent": 100, "week": 1, "modules": [{"title": "Collaboration practice", "status": "COMPLETED", "progressPercent": 100, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-workfront-collaboration-workfront-workspaces", "state": "COMPLETED", "progressPercent": 100, "week": 2, "modules": [{"title": "Workspace practice", "status": "COMPLETED", "progressPercent": 100, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-workfront-collaboration-workfront-intake", "state": "STARTED", "progressPercent": 55, "week": 2, "modules": [{"title": "Intake design practice", "status": "IN_PROGRESS", "progressPercent": 55, "deliveryFormat": "On-Demand"}]},
+        {"loId": "course:demo-v2-workfront-collaboration-workfront-proofing", "state": "STARTED", "progressPercent": 40, "week": 3, "modules": [{"title": "Proofing practice", "status": "IN_PROGRESS", "progressPercent": 40, "deliveryFormat": "VILT"}]},
+        {"loId": "course:demo-v2-workfront-collaboration-review-handoffs", "state": "STARTED", "progressPercent": 15, "week": 3, "modules": [{"title": "Handoff review practice", "status": "IN_PROGRESS", "progressPercent": 15, "deliveryFormat": "Instructor-Led"}]},
+        {"loId": "course:demo-v2-workfront-collaboration-workfront-reports", "state": "ENROLLED", "progressPercent": 0, "week": 4, "modules": [{"title": "Reporting practice", "status": "NOT_STARTED", "progressPercent": 0, "deliveryFormat": "On-Demand"}]}
+      ],
+      "discussions": [{"subject": "Review handoffs", "description": "Fictional discussion: consider a review handoff.", "commentCount": 2}],
+      "resources": [{"title": "Leadership reflection workbook", "type": "TXT", "href": "/mocks/premium-hub-leadership.txt", "download": true}],
+      "sandbox": {"status": "denied", "canAccess": false, "href": null, "title": "Practice environment access is not assigned.", "description": "Fictional access example only.", "ctaLabel": "Access not assigned"}
     }
   ]
 }

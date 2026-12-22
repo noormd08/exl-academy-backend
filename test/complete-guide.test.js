@@ -35,6 +35,9 @@ function roleWithDetailedPath () {
   const context = structuredClone(loadRoleContext('DEMO_USER_012'))
   const enrolled = context.learnerContext.activity.enrollments
   const program = enrolled.find(item => item.type === 'learningProgram')
+  context.learnerContext.activity.enrollments = enrolled.filter(item =>
+    item.type !== 'learningProgram' || item.loId === program.loId)
+  context.learnerContext.learning.programs = context.learnerContext.learning.programs.filter(item => item.loId === program.loId)
   const started = enrolled.find(item => item.type === 'course' && item.state === 'STARTED')
   const catalogProgram = context.learnerContext.catalog.learningPrograms.find(item => item.id === program.loId)
   const evidence = context.learnerContext.learning.programs.find(item => item.loId === program.loId)
@@ -848,6 +851,13 @@ describe('complete block guide generation foundation', () => {
       expect(sent.profileInterests).toEqual({
         interests: profile.interests, industryInterests: profile.industryInterests, learningInterests: profile.learningInterests
       })
+      const requiredSections = [
+        'suggested-cohorts', 'continue-learning', 'recommended-learnings', 'personalized-learning-paths'
+      ]
+      const withRequiredSections = await dispatch({ learnerId: 'DEMO_USER_012', requiredSections })
+      expect(withRequiredSections.status).toBe(200)
+      expect(JSON.parse(fake.requests[3].contents[0].parts[0].text).requiredSections).toEqual(requiredSections)
+      expect((await dispatch({ learnerId: 'DEMO_USER_012', requiredSections: ['achievements'] })).status).toBe(400)
       const mismatch = await dispatch({ learnerId: 'DEMO_USER_012', profile: { ...profile, role: 'administrator' } })
       expect(mismatch.status).toBe(400)
       expect(JSON.parse(mismatch.body).code).toBe('SYNTHETIC_PROFILE_MISMATCH')
@@ -865,7 +875,7 @@ describe('complete block guide generation foundation', () => {
         learnerId: 'DEMO_USER_012', query: 'Find learning', context: { browsingHistory: [] }
       })
       expect(unsupported.status).toBe(400)
-      expect(fake.requests).toHaveLength(3)
+      expect(fake.requests).toHaveLength(4)
     } finally {
       server.removeAllListeners()
     }

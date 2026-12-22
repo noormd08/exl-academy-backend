@@ -36,7 +36,7 @@ function buildMockLearnerContext (input) {
   assert.ok(input !== null && typeof input === 'object' && !Array.isArray(input),
     'Input must be an object containing learnerId, learners, learnerActivity and catalog')
   const { learnerId, learners, learnerActivity, catalog } = input
-  assert.ok(typeof learnerId === 'string' && /^DEMO_USER_[0-9]{3}$/.test(learnerId),
+  assert.ok(typeof learnerId === 'string' && /^DEMO_USER_(?:[0-9]{3}|01[1-4]_1)$/.test(learnerId),
     'Missing or invalid learnerId; provide a DEMO_USER_<three digits> identifier')
   validateFixtures(learners, learnerActivity)
   const learner = learners.learners.find(item => item.id === learnerId)

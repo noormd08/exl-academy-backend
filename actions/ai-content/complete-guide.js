@@ -29,17 +29,24 @@ const guideEnvironment = new nunjucks.Environment(null, { autoescape: false, thr
 function renderGuide ({ roleInstruction, promptInput }, mode, responseSchema) {
   return guideEnvironment.renderString(GUIDE_TEMPLATE, {
     roleInstruction, role: promptInput.role, blockDescriptors: promptInput.blockDescriptors,
-    maxInstances: promptInput.maxInstances, mode, responseSchema, knownDeliveryFormats: KNOWN_DELIVERY_FORMATS
+    maxInstances: promptInput.maxInstances, mode, responseSchema, knownDeliveryFormats: KNOWN_DELIVERY_FORMATS,
+    requiredSections: promptInput.requiredSections ?? []
   })
 }
 const MAX_RESPONSE_LENGTH = 30000
 const MAX_SECTIONS = 5
 const KNOWN_DELIVERY_FORMATS = Object.freeze(['On-Demand', 'VILT', 'Instructor-Led', 'Blended'])
 const COHORT_PRESENTATION_CAPABILITY = 'suggestedCohortsPresentationV1'
+const PREMIUM_HUB_REQUIRED_SECTIONS = Object.freeze([
+  'suggested-cohorts',
+  'continue-learning',
+  'recommended-learnings',
+  'personalized-learning-paths'
+])
 const ADAPTIVE_PRESENTATIONS = Object.freeze({
   'continue-learning': {
     capability: 'continueLearningPresentationV1',
-    keys: ['progress-grid', 'resume-list', 'featured-progress']
+    keys: ['progress-grid', 'resume-list', 'featured-progress', 'resume-hero', 'scrolling-row']
   },
   'recommended-learning': {
     capability: 'recommendedLearningPresentationV1',
@@ -48,6 +55,14 @@ const ADAPTIVE_PRESENTATIONS = Object.freeze({
   'learning-path': {
     capability: 'learningPathPresentationV1',
     keys: ['guided-timeline', 'compact-stepper']
+  },
+  'recommended-learnings': {
+    capability: 'recommendedLearningsPresentationV1',
+    keys: ['mixed-shelf', 'featured-shelf', 'role-shelf', 'single-recommendation']
+  },
+  'personalized-learning-paths': {
+    capability: 'personalizedLearningPathsPresentationV1',
+    keys: ['status-grouped', 'continue-path-hero', 'path-list', 'single-path', 'title-led-tiles']
   }
 })
 const COHORT_PRESENTATION_COUNTS = Object.freeze({
@@ -95,6 +110,18 @@ function validateGuideCapabilities (value) {
   if (!Array.isArray(value) || value.length > allowed.length ||
     new Set(value).size !== value.length || value.some(item => !allowed.includes(item))) {
     const error = new EdsPlanValidationError('Unsupported Complete-guide capabilities.')
+    error.status = 400
+    throw error
+  }
+  return [...value]
+}
+
+function validateRequiredGuideSections (value) {
+  if (value === undefined) return []
+  if (!Array.isArray(value) || value.length > PREMIUM_HUB_REQUIRED_SECTIONS.length ||
+    new Set(value).size !== value.length ||
+    value.some(item => !PREMIUM_HUB_REQUIRED_SECTIONS.includes(item))) {
+    const error = new EdsPlanValidationError('Unsupported required guide sections.')
     error.status = 400
     throw error
   }
@@ -161,8 +188,13 @@ function validateCohortPresentation (key, items, context) {
 
 function guideSelectionResult (context, readSections) {
   try {
+    const sections = readSections()
+    const selectedBlocks = new Set(sections.map(section => section.block))
+    for (const block of context.requiredSections) {
+      if (!selectedBlocks.has(block)) fail(`The guide response omitted eligible section ${block}.`)
+    }
     return {
-      schemaVersion: 1, role: context.role, sections: readSections(),
+      schemaVersion: 1, role: context.role, sections,
       ...(context.cohortSelection
         ? { cohortCandidates: structuredClone(context.cohortSelection.eligibleCohorts) } : {})
     }
@@ -184,10 +216,11 @@ function projectCandidate ({ ref, title, description, category, skills, state, p
   }
 }
 
-function buildGuideRequest ({ profileContext, learnerContext, query, context, capabilities }, {
+function buildGuideRequest ({ profileContext, learnerContext, query, context, capabilities, requiredSections }, {
   loadDetails = loadDetailData, cohortPresentationMetadata, cohortInventory
 } = {}) {
   const requestedCapabilities = validateGuideCapabilities(capabilities)
+  const requestedRequiredSections = validateRequiredGuideSections(requiredSections)
   const adaptive = requestedCapabilities.includes(COHORT_PRESENTATION_CAPABILITY)
   const candidates = buildCandidates(profileContext, learnerContext)
   const counts = learnerContext.summary.overall
@@ -271,6 +304,7 @@ function buildGuideRequest ({ profileContext, learnerContext, query, context, ca
   const availableBlocks = Object.entries(GUIDE_BLOCKS)
     .filter(([, descriptor]) => candidateSources[descriptor.candidateSource]?.length > 0)
     .map(([block]) => block)
+  const eligibleRequiredSections = requestedRequiredSections.filter(block => availableBlocks.includes(block))
   const adaptivePresentations = Object.fromEntries(Object.entries(ADAPTIVE_PRESENTATIONS)
     .filter(([block, spec]) => availableBlocks.includes(block) && requestedCapabilities.includes(spec.capability)))
   const candidateTokensByBlock = Object.fromEntries(availableBlocks.map(block => [
@@ -300,6 +334,7 @@ function buildGuideRequest ({ profileContext, learnerContext, query, context, ca
       : { explicitUserQuery: rolePrompt.userQuery }),
     ...(context === undefined ? {} : { recentPages: projectRecentPages(validatePageContextHistory(context)) }),
     availableBlocks,
+    ...(eligibleRequiredSections.length ? { requiredSections: eligibleRequiredSections } : {}),
     blockDescriptors: availableBlocks.map(name => ({
       name, repeatable: false, candidateSource: GUIDE_BLOCKS[name].candidateSource,
       ...(name === 'continue-learning' ? { allowItemOrdering: true } : {}),
@@ -331,6 +366,7 @@ function buildGuideRequest ({ profileContext, learnerContext, query, context, ca
   }
   return {
     request, ...promptContext, role: profileContext.role, availableBlocks, candidateTokensByBlock, tokenMap, details, adaptivePresentations,
+    requiredSections: eligibleRequiredSections,
     eligibleRecommendationCohorts: eligibleRecommendations,
     ...(cohortSelection ? { cohortSelection } : {})
   }
@@ -339,7 +375,15 @@ function buildGuideRequest ({ profileContext, learnerContext, query, context, ca
 function normalizeAdaptivePresentation (spec, key, items) {
   const formats = new Set(items.map(item => (item.catalogItem ?? item).deliveryFormat)
     .filter(format => KNOWN_DELIVERY_FORMATS.includes(format)))
-  const compatible = !(key === 'featured-progress' || key === 'featured-discovery') || items.length >= 2
+  const states = items.map(item => (item.item ?? item).state)
+  const compatible = (!(key === 'featured-progress' || key === 'featured-discovery') || items.length >= 2) &&
+    (key !== 'resume-hero' || items.length === 1) &&
+    (key !== 'scrolling-row' || items.length >= 6) &&
+    (key !== 'featured-shelf' || items.length >= 2) &&
+    (key !== 'single-recommendation' || items.length === 1) &&
+    (key !== 'continue-path-hero' || states.filter(state => state === 'STARTED').length === 1) &&
+    (key !== 'path-list' || items.length >= 5) &&
+    (key !== 'single-path' || (items.length === 1 && states[0] === 'ENROLLED'))
   const valid = spec.keys.includes(key) && compatible && (key !== 'format-shelves' || formats.size >= 2)
   return valid ? key : spec.keys[0]
 }
@@ -391,18 +435,24 @@ function resolveGuideSection (section, context) {
     fail('Continue Learning must retain every started course.')
   }
   let presentation
+  let fallbackApplied = false
   if (adaptiveBlock) {
     presentation = { key: normalizeAdaptivePresentation(adaptiveBlock, section.presentation, items) }
+    fallbackApplied = presentation.key !== section.presentation
   } else if (adaptiveCohort && presented && section.presentation !== null && section.presentation !== '') {
     try {
       presentation = validateCohortPresentation(section.presentation, items, context)
     } catch (error) {
       if (!(error instanceof GuideFormatError)) throw error
       console.warn('[complete-guide] Unsupported cohort presentation; retaining the selected cohorts.')
+      fallbackApplied = true
     }
+  } else if (adaptiveCohort) {
+    fallbackApplied = true
   }
   return {
     ...resolved,
+    ...((adaptiveCohort || adaptiveBlock) ? { fallbackApplied } : {}),
     ...(presentation ? { presentation } : {})
   }
 }
@@ -546,5 +596,6 @@ module.exports = {
   GUIDE_BLOCKS, GuideReferenceError, buildGuideRequest, resolveGuideSection,
   resolveGuideResponse, structuredGuideRequest, resolveStructuredGuideResponse, generateCompleteGuideContent,
   COHORT_PRESENTATION_CAPABILITY, ADAPTIVE_PRESENTATIONS, KNOWN_DELIVERY_FORMATS, normalizeAdaptivePresentation,
-  validateGuideCapabilities, readGuideSection, validateCohortPresentation
+  PREMIUM_HUB_REQUIRED_SECTIONS, validateGuideCapabilities, validateRequiredGuideSections,
+  readGuideSection, validateCohortPresentation
 }

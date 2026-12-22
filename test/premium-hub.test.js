@@ -2,7 +2,6 @@ const { Readable } = require('node:stream')
 const { EventEmitter } = require('node:events')
 const { getPremiumHubData, personalizePremiumWelcome, welcomeRequest } = require('../actions/mock-learner-page/premium-hub')
 const { getMockLearnerContext } = require('../actions/mock-learner-context/api')
-const { loadRoleContext } = require('../actions/mock-profile/context')
 const { createServer } = require('../scripts/mock-for-you')
 const scenarios = require('../mocks/premium-hub.mock.json')
 const { loadPremiumHubScenario } = require('../actions/mock-learner-page/premium-hub-scenarios')
@@ -26,25 +25,31 @@ describe('Premium My Hub reconstruction source adapter', () => {
   })
 
   it.each(['DEMO_USER_011', 'DEMO_USER_012', 'DEMO_USER_013', 'DEMO_USER_014'])(
-    'preserves source facts, separates roles and offers context-bound AI choices for %s', async id => {
-      const { learnerContext, profileContext } = loadRoleContext(id)
+    'generates role- and activity-aware welcome copy for %s', async id => {
+      const { learnerContext, profileContext } = loadPremiumHubScenario(id)
       const before = JSON.stringify(learnerContext)
       const data = getPremiumHubData(id)
       expect(data.outline.status).toBe('ready')
       expect(data.learner.name).toBe(scenarios.learners.find(item => item.learnerId === id).name)
       expect(data.profileRole).toBe(profileContext.role)
-      const { request, choices } = welcomeRequest(id)
+      const request = welcomeRequest(id)
       const input = JSON.parse(request.contents[0].parts[0].text)
-      expect(input.almRoles).toEqual([])
-      expect(input.exlProfileRole).toBe(profileContext.role)
+      expect(input.role).toBe(profileContext.role)
       expect(input.interests).toEqual(profileContext.interests)
-      expect(choices).toContain(`Explore ${profileContext.interests[0]}.`)
-      const generateContent = jest.fn(async () => JSON.stringify({ text: choices[0] }))
+      expect(input.currentLearning).toEqual(expect.arrayContaining(learnerContext.activity.enrollments.map(item => ({
+        type: item.type === 'learningProgram' ? 'program' : 'course',
+        title: item.catalogItem.title.replace(/^Demo(?: Program)?:\s*/i, ''),
+        state: item.state,
+        progressPercent: item.progressPercent
+      }))))
+      expect(JSON.stringify(input)).not.toMatch(/DEMO_USER_|Demo:/i)
+      const generatedText = `Build on your ${profileContext.role} interests by exploring ${profileContext.interests[0]} in your next learning step.`
+      const generateContent = jest.fn(async () => JSON.stringify({ text: generatedText }))
       await expect(personalizePremiumWelcome(id, {
         createClient: () => ({ generateContent })
-      })).resolves.toEqual({ status: 'personalized', text: choices[0] })
+      })).resolves.toEqual({ status: 'personalized', text: generatedText })
       expect(generateContent).toHaveBeenCalledTimes(1)
-      expect(JSON.stringify(loadRoleContext(id).learnerContext)).toBe(before)
+      expect(JSON.stringify(loadPremiumHubScenario(id).learnerContext)).toBe(before)
     }
   )
 
@@ -98,16 +103,23 @@ describe('Premium My Hub reconstruction source adapter', () => {
 
   it('uses existing learner interests even when there is no separate ExL profile', () => {
     const context = getMockLearnerContext('DEMO_USER_001').body
-    const { request, choices } = welcomeRequest('DEMO_USER_001')
+    const request = welcomeRequest('DEMO_USER_001')
     const input = JSON.parse(request.contents[0].parts[0].text)
+    expect(input.role).toBe(context.learner.jobRole)
     expect(input.interests).toEqual(context.learner.interests)
-    expect(choices).toEqual(expect.arrayContaining(context.learner.interests.map(topic => `Explore ${topic}.`)))
+    expect(input.currentLearning.length).toBeGreaterThan(0)
+    expect(JSON.stringify(input)).not.toMatch(/DEMO_USER_|Demo:/i)
   })
 
   it.each([
     'not-json',
     '{"text":"You have completed your cohort."}',
     '{"text":"<script>alert(1)</script>"}',
+    '{"text":"Your next step is a demo."}',
+    '{"text":"Explore https://example.com"}',
+    '{"text":"You are making great progress at 65%."}',
+    '{"text":"You have completed the cohort."}',
+    `{"text":"${'x'.repeat(201)}"}`,
     '{"text":"Explore Experience Manager.","progressPercent":100}'
   ])('retains the default welcome for invalid output %s', async response => {
     const log = jest.spyOn(console, 'warn').mockImplementation(() => {})
@@ -134,18 +146,19 @@ describe('Premium My Hub reconstruction source adapter', () => {
     expect(() => getPremiumHubData('DEMO_USER_999')).toThrow('Unknown')
   })
 
-  it('serves the data independently of AI through the existing local server', async () => {
+  it.each(['DEMO_USER_001', 'DEMO_USER_011_1', 'DEMO_USER_012_1', 'DEMO_USER_013_1', 'DEMO_USER_014_1'])(
+    'serves %s independently of AI through the existing local server', async id => {
     const createClient = jest.fn()
     const server = createServer({ premiumWelcomeDependencies: { createClient } })
     const request = Object.assign(Readable.from([]), {
-      method: 'GET', url: '/api/mock/learners/DEMO_USER_001/premium-hub',
+      method: 'GET', url: `/api/mock/learners/${id}/premium-hub`,
       headers: { host: 'localhost:9081' }
     })
     const response = new EventEmitter()
     response.writeHead = jest.fn()
     const done = new Promise(resolve => { response.end = text => resolve(JSON.parse(text)) })
     server.emit('request', request, response)
-    expect(await done).toMatchObject({ demoOnly: true, learnerId: 'DEMO_USER_001' })
+    expect(await done).toMatchObject({ demoOnly: true, learnerId: id })
     expect(response.writeHead).toHaveBeenCalledWith(200, expect.any(Object))
     expect(createClient).not.toHaveBeenCalled()
     server.removeAllListeners()

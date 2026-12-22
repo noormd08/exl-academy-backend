@@ -302,7 +302,7 @@ function validateLearningData (block, data, empty = false) {
 function validateHeroCohort (cohort) {
   fields(cohort, Object.keys(HERO_COHORT_LABELS))
   check(typeof cohort.learnerId === 'string' && typeof cohort.id === 'string' &&
-    /^DEMO_USER_\d{3}$/.test(cohort.learnerId) && /^\d{6}$/.test(cohort.id) &&
+    /^DEMO_USER_(?:\d{3}|01[1-4]_1)$/.test(cohort.learnerId) && /^\d{6}$/.test(cohort.id) &&
     cohort.source === 'synthetic-demo', 'Cohort highlights require explicit synthetic identities.')
   text(cohort.title)
   choices(cohort.status, ['NOT_STARTED', 'ON_TRACK', 'BEHIND', 'COMPLETED'])

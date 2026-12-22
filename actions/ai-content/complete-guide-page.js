@@ -41,6 +41,7 @@ function createGuideRenderer (learnerContext, dependencies, context) {
     html: sectionHtml('personalized-hero-carousel', populatePersonalizedHeroBlock(hero.data))
   }
   const seen = new Set()
+  const decisions = new Map()
   const selectedCohorts = new Set()
   function render (resolved) {
     const section = { block: resolved.block, ...readGuideSection(resolved) }
@@ -83,6 +84,7 @@ function createGuideRenderer (learnerContext, dependencies, context) {
       )
       const data = collections[section.block]
       if (section.block === 'personalized-learning-paths') data.items = section.items.map(source => source.item)
+      presentationItems = data.items
       json = populateCollection(section.block, data)
     } else if (section.block === 'continue-learning') {
       if (section.items.length !== continuedById.size) fail('Continue Learning must retain every started course.')
@@ -113,6 +115,18 @@ function createGuideRenderer (learnerContext, dependencies, context) {
       fail('The selected guide block cannot yet be rendered.')
     }
     cohortIds.forEach(id => selectedCohorts.add(id))
+    const adaptivePresentation = context?.adaptivePresentations?.[section.block]
+      ? normalizeAdaptivePresentation(
+        context.adaptivePresentations[section.block], resolved.presentation?.key, presentationItems
+      ) : undefined
+    decisions.set(section.block, {
+      block: section.block,
+      status: 'selected',
+      presentation: cohortPresentation?.presentation ?? adaptivePresentation ??
+        (section.block === 'suggested-cohorts' ? 'selected-only-carousel' : 'default'),
+      selectedCount: section.items.length,
+      fallbackApplied: resolved.fallbackApplied ?? false
+    })
     return {
       type: 'section', index: seen.size, block: section.block,
       html: sectionHtml(section.block, json),
@@ -122,23 +136,31 @@ function createGuideRenderer (learnerContext, dependencies, context) {
             adaptivePresentation: {
               block: section.block,
               version: 1,
-              presentation: normalizeAdaptivePresentation(
-                context.adaptivePresentations[section.block], resolved.presentation?.key, presentationItems
-              )
+              presentation: adaptivePresentation
             }
           } : {})
     }
   }
   function finish () {
     if (!seen.size) fail('The guide page must contain at least one selected block.')
+    for (const block of context.requiredSections) {
+      if (!seen.has(block)) fail(`The guide response omitted eligible section ${block}.`)
+    }
   }
-  return { first, render, finish }
+  function summary () {
+    return context.availableBlocks.map(block => decisions.get(block) ?? {
+      block, status: 'omitted', presentation: null, selectedCount: 0, fallbackApplied: false
+    })
+  }
+  return { first, render, finish, summary }
 }
 
-async function buildCompleteGuideEvents ({ learnerId, query, context, roleContext, capabilities }, dependencies = {}) {
+async function buildCompleteGuideEvents ({ learnerId, query, context, roleContext, capabilities, requiredSections }, dependencies = {}) {
   const { profileContext, learnerContext } = roleContext ?? (dependencies.loadRoleContext ?? loadRoleContext)(learnerId)
   const input = {
-    profileContext, learnerContext, query, context, ...(capabilities === undefined ? {} : { capabilities })
+    profileContext, learnerContext, query, context,
+    ...(capabilities === undefined ? {} : { capabilities }),
+    ...(requiredSections === undefined ? {} : { requiredSections })
   }
   const adaptive = validateGuideCapabilities(capabilities).includes(COHORT_PRESENTATION_CAPABILITY)
   const guideContext = buildGuideRequest(input, dependencies.provider)
@@ -153,7 +175,7 @@ async function buildCompleteGuideEvents ({ learnerId, query, context, roleContex
     }
     for (const section of output.sections) events.push(renderer.render(section))
     renderer.finish()
-    events.push({ type: 'done', title: 'Synthetic My Hub', role: profileContext.role, demoOnly: true })
+    events.push({ type: 'done', title: 'Synthetic My Hub', role: profileContext.role, demoOnly: true, decisions: renderer.summary() })
     return events
   } catch (error) {
     if (adaptive) error.guideEvents = structuredClone(events)
@@ -161,10 +183,12 @@ async function buildCompleteGuideEvents ({ learnerId, query, context, roleContex
   }
 }
 
-async function * streamCompleteGuideEvents ({ learnerId, query, context: history, roleContext, signal, capabilities }, dependencies = {}) {
+async function * streamCompleteGuideEvents ({ learnerId, query, context: history, roleContext, signal, capabilities, requiredSections }, dependencies = {}) {
   const { profileContext, learnerContext } = roleContext ?? (dependencies.loadRoleContext ?? loadRoleContext)(learnerId)
   const context = buildGuideRequest({
-    profileContext, learnerContext, query, context: history, ...(capabilities === undefined ? {} : { capabilities })
+    profileContext, learnerContext, query, context: history,
+    ...(capabilities === undefined ? {} : { capabilities }),
+    ...(requiredSections === undefined ? {} : { requiredSections })
   }, dependencies.provider)
   const renderer = createGuideRenderer(learnerContext, dependencies, context)
   if (context.cohortSelection) {
@@ -208,7 +232,7 @@ async function * streamCompleteGuideEvents ({ learnerId, query, context: history
         yield event
       }
       renderer.finish()
-      yield { type: 'done', title: 'Synthetic My Hub', role: profileContext.role, demoOnly: true }
+      yield { type: 'done', title: 'Synthetic My Hub', role: profileContext.role, demoOnly: true, decisions: renderer.summary() }
       return
     } catch (error) {
       const invalidReference = error instanceof GuideReferenceError

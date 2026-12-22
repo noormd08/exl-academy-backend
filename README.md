@@ -248,6 +248,51 @@ incompatible choices use the block default without expanding the selection.
 The singular Recommended Learning block remains course-only, and Learning Path
 does not advertise a milestone roadmap.
 
+#### Matched synthetic role learners
+
+The four original role learners `DEMO_USER_011` through `DEMO_USER_014` each
+have a matched `_1` learner with identical profile attributes and separately
+owned learning activity. The new learners have, respectively, 1, 3, 3 and 3
+started courses and explicitly enrolled six-course Marketo, content-platform,
+cloud-DevOps and Workfront paths. Their program progress is 4.17%, 49.17%,
+53.33% and 51.67%. Original role learners have two started courses each and
+insufficient member evidence for the singular path. Every learner currently
+receives 36 discovery candidates and the same eight global suggested cohorts;
+cohort-activity inventories are incomplete. No new catalog or cohort records
+were added. Existing programs have six steps, so different path lengths cannot
+be demonstrated under the unchanged catalog contract.
+
+The guide selects available blocks and compatible presentations from actual
+candidate data, not learner-ID mappings. A `done` event includes validated
+selected/omitted available-block summaries for the local debug inspector.
+These summaries contain no candidate tokens or prompts.
+
+| Block | Presentation | Compatibility | Fallback |
+| --- | --- | --- | --- |
+| Continue Learning | `progress-grid`, `resume-list` | At least one started course | `progress-grid` |
+| Continue Learning | `featured-progress` | At least two started courses | `progress-grid` |
+| Continue Learning | `resume-hero` | Exactly one started course | `progress-grid` |
+| Continue Learning | `scrolling-row` | At least six started courses | `progress-grid` |
+| Recommended Learnings | `mixed-shelf`, `role-shelf` | At least one recommendation | `mixed-shelf` |
+| Recommended Learnings | `featured-shelf` | At least two recommendations | `mixed-shelf` |
+| Recommended Learnings | `single-recommendation` | Exactly one recommendation | `mixed-shelf` |
+| Personalized Learning Paths | `status-grouped`, `title-led-tiles` | At least one active program | `status-grouped` |
+| Personalized Learning Paths | `continue-path-hero` | Exactly one selected program started | `status-grouped` |
+| Personalized Learning Paths | `path-list` | At least five active programs | `status-grouped` |
+| Personalized Learning Paths | `single-path` | Exactly one enrolled program | `status-grouped` |
+| Recommended Learning | `discovery-grid`, `compact-list` | At least one eligible course | `discovery-grid` |
+| Recommended Learning | `featured-discovery` | At least two selected courses | `discovery-grid` |
+| Recommended Learning | `format-shelves` | At least two distinct known formats | `discovery-grid` |
+| Suggested Cohorts | `featured-stack`, `compact-grid` | Exactly four selected cohorts | Selected-only carousel |
+| Suggested Cohorts | `wide-pair` | Exactly two selected cohorts | Selected-only carousel |
+| Suggested Cohorts | `spotlight` | Exactly one selected cohort | Selected-only carousel |
+| Suggested Cohorts | `comparison-table` | Two or three selections share an explicitly trusted product | Selected-only carousel |
+| Learning Path | `guided-timeline`, `compact-stepper` | Explicit program and ordered member activity | `guided-timeline` |
+
+Insufficient selected records or missing required metadata make a presentation
+incompatible; no fallback adds records. Current cohort sources do not provide
+trusted shared products, so `comparison-table` is not advertised.
+
 For complete-guide generation, Ollama receives a structured JSON selection schema.
 The backend buffers the selection, validates its block and source tokens, and
 emits the existing section events; the Hero can appear before the selection is
@@ -267,23 +312,27 @@ The existing local server also exposes:
 - `GET /api/mock/learners/{demoId}/premium-hub`: source-backed demo view model;
   never calls an AI provider.
 - `POST /api/mock/learners/{demoId}/premium-hub/welcome`: one text-only operation
-  through the configured provider, with no learner question or client context.
+  through the configured provider. The prompt uses the resolved role, interests,
+  goals and cleaned titles plus states of the learner's current courses and
+  programs. The model writes original, concise greeting copy instead of
+  selecting a canned phrase; the response is rejected if it exposes demo labels,
+  completion claims, exact progress, markup or URLs.
   Returns `status: personalized` and `text`, or explicit `status: fallback`,
   `text: null` and a reason if generation is unavailable or invalid.
 
 The adapter in `actions/mock-learner-page/premium-hub.js` and
 `premium-hub-scenarios.js` reuses `getMockLearnerContext`, `loadRoleContext`,
 `buildMockLearnerContext`, `deriveProgramProgress` and `projectLearnerCurriculum`.
-It permits only `DEMO_USER_001` and `DEMO_USER_011`–`014`.
+It permits only `DEMO_USER_001`, `DEMO_USER_011`–`014`, and their four `_1` pairs.
 `mocks/premium-hub.mock.json` supplies distinct fictional names and complete
-four-week scenarios for all five users. Each has six existing catalog member
+four-week scenarios for all nine users. Each has six existing catalog member
 courses, explicitly supplied course activity and fictional practice modules,
-two discussions, two local downloads and a sandbox demonstration state.
+fictional discussions, local downloads and a sandbox demonstration state.
 The adapter checks exact catalog membership/order and explicit week bindings,
 rebuilds a detached learner context, and validates the bound curriculum using
 the existing service. Program percentages use `course-progress-mean-v1`; supplied
 week percentages must match their course records. These extra activity records
-apply only to the Premium My Hub demo; existing fixtures and other modes are unchanged.
+in the Premium My Hub scenarios are separate from the role-learner fixtures.
 ALM roles are unknown/empty in these synthetic contexts, not derived from ExL
 persona roles. The configured ALM token owner's identity is never mixed in.
 

@@ -15,7 +15,10 @@ const { EdsPlanValidationError } = require('../actions/eds-block-planner/validat
 const { TextGenerationError } = require('../actions/shared/text-generation-error')
 const { validatePageContextHistory } = require('../actions/mock-learner-page/page-context')
 const { buildCompleteGuideEvents, streamCompleteGuideEvents } = require('../actions/ai-content/complete-guide-page')
-const { GuideReferenceError, validateGuideCapabilities, COHORT_PRESENTATION_CAPABILITY } = require('../actions/ai-content/complete-guide')
+const {
+  GuideReferenceError, validateGuideCapabilities, validateRequiredGuideSections,
+  COHORT_PRESENTATION_CAPABILITY
+} = require('../actions/ai-content/complete-guide')
 const { GuideFormatError } = require('../actions/ai-content/section-stream')
 const { loadRoleContext } = require('../actions/mock-profile/context')
 const { getPremiumHubData, personalizePremiumWelcome } = require('../actions/mock-learner-page/premium-hub')
@@ -272,7 +275,7 @@ function createServer ({ generate = generatePage, getContext = getMockLearnerCon
     } catch {
       return send(400, { error: 'Invalid request path.' })
     }
-    const premiumRoute = path.match(/^\/api\/mock\/learners\/(DEMO_USER_\d{3})\/premium-hub(\/welcome)?$/)
+    const premiumRoute = path.match(/^\/api\/mock\/learners\/(DEMO_USER_(?:\d{3}|01[1-4]_1))\/premium-hub(\/welcome)?$/)
     if (premiumRoute) {
       const method = premiumRoute[2] ? 'POST' : 'GET'
       if (req.method === 'OPTIONS') {
@@ -309,8 +312,8 @@ function createServer ({ generate = generatePage, getContext = getMockLearnerCon
       let adaptiveCohorts = false
       try {
         const payload = await readJsonBody(req)
-        if (Object.keys(payload).some(key => !['learnerId', 'query', 'context', 'profile', 'stream', 'capabilities', 'previewSession'].includes(key)) ||
-          typeof payload.learnerId !== 'string' || !/^DEMO_USER_0(?:11|12|13|14)$/.test(payload.learnerId) ||
+        if (Object.keys(payload).some(key => !['learnerId', 'query', 'context', 'profile', 'stream', 'capabilities', 'requiredSections', 'previewSession'].includes(key)) ||
+          typeof payload.learnerId !== 'string' || !/^DEMO_USER_01[1-4](?:_1)?$/.test(payload.learnerId) ||
           (Object.hasOwn(payload, 'query') && (typeof payload.query !== 'string' || !payload.query.trim())) ||
           (payload.stream !== undefined && typeof payload.stream !== 'boolean') ||
           (payload.previewSession !== undefined && (typeof payload.previewSession !== 'string' ||
@@ -319,12 +322,14 @@ function createServer ({ generate = generatePage, getContext = getMockLearnerCon
           throw error(400, 'Supply a synthetic role learnerId and an optional query.')
         }
         const capabilities = validateGuideCapabilities(payload.capabilities)
+        const requiredSections = validateRequiredGuideSections(payload.requiredSections)
         adaptiveCohorts = capabilities.includes(COHORT_PRESENTATION_CAPABILITY)
         const input = {
           learnerId: payload.learnerId,
           ...(Object.hasOwn(payload, 'query') ? { query: validateRecommendationQuery(payload.query) } : {}),
           ...(Object.hasOwn(payload, 'context') ? { context: validatePageContextHistory(payload.context) } : {}),
-          ...(Object.hasOwn(payload, 'capabilities') ? { capabilities } : {})
+          ...(Object.hasOwn(payload, 'capabilities') ? { capabilities } : {}),
+          ...(Object.hasOwn(payload, 'requiredSections') ? { requiredSections } : {})
         }
         if (Object.hasOwn(payload, 'profile')) {
           const roleContext = loadRoleContext(payload.learnerId)
@@ -333,7 +338,7 @@ function createServer ({ generate = generatePage, getContext = getMockLearnerCon
         }
         if (payload.stream === true) {
           const cacheKey = payload.previewSession === undefined ? null
-            : JSON.stringify([payload.previewSession, input.learnerId, input.query ?? null, capabilities])
+            : JSON.stringify([payload.previewSession, input.learnerId, input.query ?? null, capabilities, requiredSections])
           const cached = cacheKey ? previewCompositions.get(cacheKey) : undefined
           if (cached) {
             previewCompositions.delete(cacheKey)

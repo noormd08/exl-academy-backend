@@ -3,12 +3,15 @@ const { normalizeMockProfile } = require('../actions/mock-profile/service')
 const { resolveRolePrompt } = require('../actions/mock-profile/prompts')
 
 describe('synthetic role profiles', () => {
-  it('resolves four distinct profiles with explicit mock-only product levels', () => {
+  it('resolves four matched profile pairs with explicit mock-only product levels', () => {
     expect(fixtures.demoOnly).toBe(true)
     expect(fixtures.source).toBe('synthetic-demo')
-    expect(new Set(fixtures.profiles.map(profile => profile.learnerId)).size).toBe(4)
+    expect(new Set(fixtures.profiles.map(profile => profile.learnerId)).size).toBe(8)
     expect(fixtures.profiles.map(({ response }) => normalizeMockProfile(response).role))
-      .toEqual(['business-user', 'developer', 'administrator', 'business-leader'])
+      .toEqual([
+        'business-user', 'developer', 'administrator', 'business-leader',
+        'business-user', 'developer', 'administrator', 'business-leader'
+      ])
     expect(fixtures.profiles.every(({ response }) => normalizeMockProfile(response).productPreferences.length)).toBe(true)
   })
 

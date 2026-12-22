@@ -9,7 +9,10 @@ const {
   fields, NOTICE, COMPLETION_FROM_ENROLLMENT, validateStatusProgress
 } = require('../mock-curriculum/validation')
 
-const DEMO_IDS = ['DEMO_USER_001', 'DEMO_USER_011', 'DEMO_USER_012', 'DEMO_USER_013', 'DEMO_USER_014']
+const DEMO_IDS = [
+  'DEMO_USER_001', 'DEMO_USER_011', 'DEMO_USER_012', 'DEMO_USER_013', 'DEMO_USER_014',
+  'DEMO_USER_011_1', 'DEMO_USER_012_1', 'DEMO_USER_013_1', 'DEMO_USER_014_1'
+]
 
 function plainText (value) {
   assert.ok(typeof value === 'string' && value.trim() && value.length <= 2000 &&

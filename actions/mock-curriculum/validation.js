@@ -55,7 +55,7 @@ function identity (value, prefix) {
 }
 
 function learnerId (value) {
-  requireCurriculum(typeof value === 'string' && /^DEMO_USER_[0-9]{3}$/.test(value),
+  requireCurriculum(typeof value === 'string' && /^DEMO_USER_(?:[0-9]{3}|01[1-4]_1)$/.test(value),
     'Invalid synthetic learner reference.')
 }
 
